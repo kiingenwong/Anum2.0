@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "52200808918",
+    "project_id": "anum2-c877a",
+    "storage_bucket": "anum2-c877a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:52200808918:android:d9456de4d97ff604b48477",
+        "android_client_info": {
+          "package_name": "com.example.anum2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDXM23ybT0YkhBV9A5ukoOn3ZohXsyOJC8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
