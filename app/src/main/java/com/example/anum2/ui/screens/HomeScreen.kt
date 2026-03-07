@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.example.anum2.R
+import com.example.anum2.ui.navigation.WaterMeter
 import com.example.anum2.ui.utils.BottomNavigationBar
 
 @Composable
@@ -34,7 +35,12 @@ fun HomeScreen(navController: NavHostController) {
         bottomBar = {
             BottomNavigationBar(
                 selectedIndex = selectedIndex,
-                onItemSelected = { index -> selectedIndex = index }
+                onItemSelected = { index ->
+                    selectedIndex = index
+                    if (index == 1) {
+                        navController.navigate(WaterMeter)
+                    }
+                }
             )
         },
         containerColor = Color.Transparent
@@ -208,7 +214,12 @@ fun HomeScreen(navController: NavHostController) {
                         .background(Color.Gray.copy(alpha = 0.3f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Carousel / Card", color = Color.White)
+                    Text(
+                        text = "Carousel / Card",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White.copy(alpha = 0.5f)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))

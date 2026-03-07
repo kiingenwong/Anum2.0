@@ -16,6 +16,7 @@ import com.example.anum2.ui.navigation.WaterMap
 import com.example.anum2.ui.navigation.WaterMeter
 import com.example.anum2.ui.navigation.WaterScanner
 import com.example.anum2.ui.screens.HomeScreen
+import com.example.anum2.ui.screens.WaterMeterScreen
 import com.example.anum2.ui.theme.Anum2Theme
 
 class MainActivity : ComponentActivity() {
@@ -40,7 +41,7 @@ class MainActivity : ComponentActivity() {
 
                         }
                         composable<WaterMeter> {
-
+                            WaterMeterScreen()
                         }
                     }
                 }

@@ -67,4 +67,11 @@ dependencies {
 
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
+
+    implementation(project(":unityLibrary"))
+    implementation(files("../unityLibrary/libs/arcore_client.aar"))
+    implementation(files("../unityLibrary/libs/UnityARCore.aar"))
+    implementation(files("../unityLibrary/libs/VuforiaEngine.aar"))
+    implementation(files("../unityLibrary/libs/ARPresto.aar"))
+    implementation(files("../unityLibrary/libs/unityandroidpermissions.aar"))
 }
