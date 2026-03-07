@@ -1,11 +1,13 @@
 package com.example.anum2.ui.navigation
 
+import android.content.Intent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.*
 import com.example.anum2.ui.screens.home.HomeScreen
 import com.example.anum2.ui.screens.scanner.WaterScanner
@@ -14,11 +16,13 @@ import com.example.anum2.ui.screens.meter.WaterMeter
 import com.example.anum2.ui.screens.scanner.ScannerGuide
 import com.example.anum2.ui.screens.scanner.WaterFPRanking
 import com.example.anum2.ui.utils.BottomNavigationBar
+import com.unity3d.player.UnityPlayerGameActivity
 
 @Composable
 fun MainScaffold() {
 
     val navController = rememberNavController()
+    val context = LocalContext.current
 
     val bottomRoutes = listOf(
         "home",
@@ -39,11 +43,20 @@ fun MainScaffold() {
             BottomNavigationBar(
                 selectedIndex = selectedIndex,
                 onItemSelected = { index ->
-                    navController.navigate(bottomRoutes[index]) {
-                        launchSingleTop = true
-                        restoreState = true
-                        popUpTo(bottomRoutes[0]) {
-                            saveState = true
+                    if (index == 3) { // Water Meter Icon clicked
+                        val intent = Intent(context, UnityPlayerGameActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        intent.putExtra("sceneName", "ARWaterMeterScene")
+                        context.startActivity(intent)
+                    } else {
+                        navController.navigate(bottomRoutes[index]) {
+                            launchSingleTop = true
+                            restoreState = true
+                            popUpTo(bottomRoutes[0]) {
+                                saveState = true
+                            }
                         }
                     }
                 }
