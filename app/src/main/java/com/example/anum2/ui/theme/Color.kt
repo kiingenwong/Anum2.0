@@ -2,10 +2,21 @@ package com.example.anum2.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// ===== Primary (Water Blue Theme) =====
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+// Light tone (for Dark theme usage)
+val WaterBlue80 = Color(0xFF66D9FF)
+val DeepBlue80 = Color(0xFF63A4FF)
+
+// Dark tone (for Light theme usage)
+val WaterBlue40 = Color(0xFF00C1FF)   // cyan
+val DeepBlue40 = Color(0xFF1976D2)    // navy
+
+
+// ===== Neutral Colors =====
+
+val Gray80 = Color(0xFF2C2C2C)        // Dark theme
+val Gray40 = Color(0xFF757575)        // Light theme
+
+val White = Color(0xFFFFFFFF)
+val Black = Color(0xFF000000)
