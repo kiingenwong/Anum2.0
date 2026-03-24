@@ -70,6 +70,13 @@ dependencies {
     implementation(libs.camerax.view)
     implementation(libs.guava)
 
+    // Mlkit
+    implementation(libs.mlkit.obj.detection)
+
+    // QR
+    implementation(libs.zxing.core)
+    implementation(libs.mlkit.barcode)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

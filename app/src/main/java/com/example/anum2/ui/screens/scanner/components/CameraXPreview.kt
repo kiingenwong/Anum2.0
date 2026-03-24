@@ -1,92 +1,66 @@
-package com.example.anum2.scanner.components
+package com.example.anum2.ui.screens.scanner.components
 
-import android.util.Log
+import android.annotation.SuppressLint
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicLong
+import com.example.anum2.ui.screens.scanner.analyzer.BarcodeAnalyzer
 
+@SuppressLint("UnsafeOptInUsageError")
 @Composable
 fun CameraXPreview(
     modifier: Modifier = Modifier,
-    onDetect: () -> Unit
+    enableBarcode: Boolean,
+    onBarcodeDetected: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
-    val previewView = remember {
-        PreviewView(context).apply {
-            scaleType = PreviewView.ScaleType.FILL_CENTER
-        }
-    }
+    AndroidView(
+        modifier = modifier,
+        factory = { ctx ->
+            val previewView = PreviewView(ctx)
 
-    DisposableEffect(Unit) {
+            val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
 
-        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
-        val executor = ContextCompat.getMainExecutor(context)
+            cameraProviderFuture.addListener({
+                val cameraProvider = cameraProviderFuture.get()
 
-        cameraProviderFuture.addListener({
-
-            val cameraProvider = cameraProviderFuture.get()
-
-            val preview = Preview.Builder().build().also {
-                it.setSurfaceProvider(previewView.surfaceProvider)
-            }
-
-            val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-
-            // Analyse frame
-            val analysisExecutor = Executors.newSingleThreadExecutor()
-
-            val lastDetectTime = AtomicLong(0)
-
-            val imageAnalysis = ImageAnalysis.Builder()
-                .setBackpressureStrategy(
-                    ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
-                )
-                .build()
-
-            imageAnalysis.setAnalyzer(analysisExecutor) { imageProxy ->
-
-                val now = System.currentTimeMillis()
-
-                // Detect every 2 seconds
-                if (now - lastDetectTime.get() > 2000) {
-                    lastDetectTime.set(now)
-
-                    onDetect()
+                val preview = Preview.Builder().build().also {
+                    it.setSurfaceProvider(previewView.surfaceProvider)
                 }
 
-                imageProxy.close()
-            }
+                val imageAnalysis = ImageAnalysis.Builder()
+                    .setBackpressureStrategy(
+                        ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
+                    )
+                    .build()
 
-            try {
+                if (enableBarcode) {
+                    imageAnalysis.setAnalyzer(
+                        ContextCompat.getMainExecutor(ctx),
+                        BarcodeAnalyzer(onBarcodeDetected)
+                    )
+                }
+
+                val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+
                 cameraProvider.unbindAll()
 
                 cameraProvider.bindToLifecycle(
-                    lifecycleOwner,
+                    context as androidx.lifecycle.LifecycleOwner,
                     cameraSelector,
                     preview,
                     imageAnalysis
                 )
 
-            } catch (e: Exception) {
-                Log.e("CameraXPreview", "Binding failed", e)
-            }
+            }, ContextCompat.getMainExecutor(ctx))
 
-        }, executor)
-
-        onDispose { }
-    }
-
-    AndroidView(
-        factory = { previewView },
-        modifier = modifier
+            previewView
+        }
     )
 }

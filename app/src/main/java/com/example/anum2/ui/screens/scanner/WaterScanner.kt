@@ -11,13 +11,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.example.anum2.ui.components.BackHomeButton
-import com.example.anum2.scanner.components.CameraXPreview
+import com.example.anum2.ui.screens.scanner.components.CameraXPreview
+import com.example.anum2.ui.screens.scanner.components.CreateRecognitionDialog
 import com.example.anum2.ui.screens.scanner.components.DetectionResultCard
+import com.example.anum2.ui.screens.scanner.components.QRCodeCard
 import com.example.anum2.ui.screens.scanner.components.ScanFrameOverlay
 import com.example.anum2.ui.screens.scanner.components.TopRightPanel
 import com.example.anum2.ui.screens.scanner.components.ScannerModeControls
 import com.example.anum2.ui.screens.scanner.model.RecognitionModel
 import com.example.anum2.ui.screens.scanner.repository.RecognitionRepository
+import com.example.anum2.ui.screens.scanner.utils.generateQRCode
 
 @Composable
 fun WaterScanner(
@@ -29,27 +32,32 @@ fun WaterScanner(
     var mode by remember { mutableStateOf(ScannerMode.RECOGNITION) }
     var detectionResult by remember { mutableStateOf<RecognitionModel?>(null) }
     val repository = RecognitionRepository()
-
-    fun runDetection() {
-
-        val objectId = "obj_test"
-
-        repository.getRecognitionModel(objectId) { model ->
-            detectionResult = model
-        }
-    }
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var suggestedLabel by remember { mutableStateOf("") }
+    var qrObjectId by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-        CameraXPreview(
-            modifier = Modifier.fillMaxSize(),
-            onDetect = { runDetection() }
-        )
+        key(mode) {
+            CameraXPreview(
+                modifier = Modifier.fillMaxSize(),
+                enableBarcode = mode == ScannerMode.DETECTION,
+                onBarcodeDetected = { qr ->
+                    Log.d("QR", qr)
+
+                    repository.getRecognitionModel(qr) { model ->
+                        if (model != null) {
+                            detectionResult = model
+                        }
+                    }
+                }
+            )
+        }
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 64.dp),
+                .padding(top = 90 .dp)
         ) {
 
             BackHomeButton(
@@ -90,7 +98,8 @@ fun WaterScanner(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(alignment = Alignment.BottomCenter)
-                .padding(bottom = 126.dp), // leave space for BottomBar
+                .navigationBarsPadding()
+                .padding(bottom = 90.dp), // leave space for BottomBar
             contentAlignment = Alignment.Center
         ) {
             ScannerModeControls(
@@ -100,29 +109,67 @@ fun WaterScanner(
 
                     Log.d("SCANNER", "Create button clicked")
 
-                    val id = "obj_" + System.currentTimeMillis()
-
-                    // Dummy Data
-                    val model = RecognitionModel(
-                        objectID = id,
-                        name = "Cooling Tower",
-                        waterUsage = 100.0,
-                        createdAt = System.currentTimeMillis(),
-                        timePerUse = "30 min",
-                        cost = 0.71
-                    )
-                    repository.createRecognitionModel(model)
+                    showCreateDialog = true
                 }
             )
         }
 
-        detectionResult?.let { model ->
-
-            DetectionResultCard(
-                objectName = model.name,
-                waterUsage = model.waterUsage,
-                createdAt = model.createdAt
-            )
+        if (mode == ScannerMode.DETECTION) {
+            detectionResult?.let { model ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 170.dp)
+                ) {
+                    DetectionResultCard(
+                        objectName = model.name,
+                        waterUsage = model.waterUsage,
+                        createdAt = model.createdAt
+                    )
+                }
+            }
         }
+    }
+
+    if (showCreateDialog) {
+
+        CreateRecognitionDialog(
+            suggestedLabel = suggestedLabel,
+            onDismiss = {
+                showCreateDialog = false
+            },
+            onSave = { name, waterUsage ->
+
+                val id = "obj_" + System.currentTimeMillis()
+
+                val model = RecognitionModel(
+                    objectId = id,
+                    name = name,
+                    label = suggestedLabel,
+                    waterUsage = waterUsage,
+                    createdAt = System.currentTimeMillis()
+                )
+
+                repository.createRecognitionModel(model)
+
+                qrObjectId = id
+
+                showCreateDialog = false
+            }
+        )
+    }
+
+    qrObjectId?.let { id ->
+
+        val bitmap = generateQRCode(id)
+
+        QRCodeCard(
+            objectId = id,
+            bitmap = bitmap,
+            onDismiss = {
+                qrObjectId = null
+            }
+        )
     }
 }

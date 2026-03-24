@@ -16,13 +16,13 @@ class RecognitionRepository {
     private val ref = database.getReference("recognitionModels")
 
     fun createRecognitionModel(model: RecognitionModel) {
-        ref.child(model.objectID)
+        ref.child(model.objectId)
             .setValue(model)
             .addOnSuccessListener {
                 Log.d("FIREBASE", "Write success")
             }
             .addOnFailureListener {
-                Log.e("FIREBASE", "Write failed", it)
+                Log.e("FIREBASE", "Write failed: ${it.message}")
             }
     }
 

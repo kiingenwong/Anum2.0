@@ -14,7 +14,6 @@ fun DetectionResultCard(
     waterUsage: Double,
     createdAt: Long
 ) {
-
     val formattedTime = SimpleDateFormat(
         "yyyy-MM-dd HH:mm",
         java.util.Locale.getDefault()
@@ -26,22 +25,22 @@ fun DetectionResultCard(
             .padding(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
             Text(
                 text = "Detected Object: $objectName",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSecondary
             )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text("Water Usage: $waterUsage L", color = MaterialTheme.colorScheme.onSecondary)
+            Text("Created At: $formattedTime", color = MaterialTheme.colorScheme.onSecondary)
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text("Water Usage: $waterUsage L", color = MaterialTheme.colorScheme.onSurface)
-        Text("Time per Use: 30 min", color = MaterialTheme.colorScheme.onSurface)
-        Text("Cost: RM 0.71", color = MaterialTheme.colorScheme.onSurface)
-        Text("Created At: $formattedTime", color = MaterialTheme.colorScheme.onSurface)
     }
 }

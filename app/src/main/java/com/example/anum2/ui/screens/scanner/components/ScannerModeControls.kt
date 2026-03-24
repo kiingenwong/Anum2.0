@@ -33,7 +33,7 @@ fun ScannerModeControls(
             ) {
                 Text(
                     "Create",
-                    color = MaterialTheme.colorScheme.onPrimary
+                    color = MaterialTheme.colorScheme.surface
                 )
             }
         }
