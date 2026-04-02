@@ -8,11 +8,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.*
 import com.example.anum2.ui.screens.home.HomeScreen
-import com.example.anum2.ui.screens.home.feature.scanner.domain.WaterScanner
-import com.example.anum2.ui.screens.home.feature.map.WaterMap
-import com.example.anum2.ui.screens.home.feature.meter.WaterMeter
-import com.example.anum2.ui.screens.home.feature.scanner.domain.ScannerGuide
-import com.example.anum2.ui.screens.home.feature.scanner.domain.WaterFPRanking
+import com.example.anum2.ui.screens.scanner.WaterScanner
+import com.example.anum2.ui.screens.map.WaterMap
+import com.example.anum2.ui.screens.meter.WaterMeter
+import com.example.anum2.ui.screens.scanner.ScannerGuide
+import com.example.anum2.ui.screens.scanner.WaterFPRanking
 import com.example.anum2.ui.utils.BottomNavigationBar
 
 @Composable
