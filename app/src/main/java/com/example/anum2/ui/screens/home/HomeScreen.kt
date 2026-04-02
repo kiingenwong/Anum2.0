@@ -44,11 +44,12 @@ fun HomeScreen() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .navigationBarsPadding()
                 .padding(
-                    start = 16.dp,
-                    top = 32.dp,
-                    end = 16.dp,
-                    bottom = 126.dp
+                    start =32.dp,
+                    top = 90.dp,
+                    end = 32.dp,
+                    bottom = 90.dp
                 )
         ) {
 
@@ -118,20 +119,22 @@ fun HomeScreen() {
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
             // Search Bar Container
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(28.dp),
                 tonalElevation = 8.dp,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
             ) {
 
                 TextField(
                     value = "",
                     onValueChange = {},
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(24.dp),
                     singleLine = true,
 
@@ -146,7 +149,7 @@ fun HomeScreen() {
 
                     placeholder = {
                         Text(
-                            text = "chat with Anum ✨",
+                            text = "chat with Anum",
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
                     },
@@ -175,7 +178,7 @@ fun HomeScreen() {
                 onClick = { },
                 modifier = Modifier
                     .fillMaxWidth(0.6f)
-                    .height(50.dp),
+                    .height(40.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f)),
                 elevation = ButtonDefaults.buttonElevation(0.dp)
@@ -227,7 +230,9 @@ fun HomeScreen() {
             ) {
 
                 Card(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 120.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
@@ -259,7 +264,9 @@ fun HomeScreen() {
                 }
 
                 Card(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 120.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)

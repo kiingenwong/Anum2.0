@@ -64,11 +64,23 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
 
+    // ARCore
+    implementation(libs.arsceneview)
+
+    // Image Classification
+    implementation(libs.mlkit.image.labeling)
+
+    // Custom Image Classification
+    implementation(libs.mlkit.image.labeling.custom)
+
+    // Object Detection
+    implementation(libs.tflite)
+
     // CameraX
-    implementation(libs.camerax.camera2)
-    implementation(libs.camerax.lifecycle)
-    implementation(libs.camerax.view)
-    implementation(libs.guava)
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
