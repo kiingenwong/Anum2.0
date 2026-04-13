@@ -1,28 +1,21 @@
-package com.example.anum2.ui.screens.home.feature.scanner.domain
+package com.example.anum2.ui.screens.feature.scanner.domain
 
-import android.util.Log
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.example.anum2.ui.components.BackHomeButton
-import com.example.anum2.ar.ARScreen
-import com.example.anum2.ui.screens.home.feature.scanner.components.DetectionResultCard
-import com.example.anum2.ui.screens.home.feature.scanner.components.MLScreen
-import com.example.anum2.ui.screens.home.feature.scanner.components.ScanFrameOverlay
-import com.example.anum2.ui.screens.home.feature.scanner.components.TopRightPanel
-import com.example.anum2.ui.screens.home.feature.scanner.components.ScannerModeControls
-import com.example.anum2.ui.screens.home.feature.scanner.model.RecognitionModel
-import com.example.anum2.ui.screens.home.feature.scanner.repository.RecognitionRepository
+import com.example.anum2.ui.screens.home.feature.scanner.components.*
+import com.example.anum2.core.model.RecognitionModel
+import com.example.anum2.core.model.DeviceModel
+import com.example.anum2.core.repository.DeviceRepo
+import com.example.anum2.ui.screens.feature.scanner.components.MLScreen
 
 @Composable
 fun WaterScanner(
@@ -31,12 +24,13 @@ fun WaterScanner(
     onRankingClick: () -> Unit
 ) {
 
-    var mode by remember { mutableStateOf(ScannerMode.RECOGNITION) }
     var detectionResult by remember { mutableStateOf<RecognitionModel?>(null) }
-    var selectedModel by remember { mutableStateOf<String?>(null) }
-    val repository = RecognitionRepository()
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
-    var isMLActive by remember { mutableStateOf(true) }
+    var isDetected by remember { mutableStateOf(false) }
+    var stableCount by remember { mutableStateOf(0) }
+
+    val deviceRepo = remember { DeviceRepo() }
+    var deviceData by remember { mutableStateOf<DeviceModel?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -46,34 +40,24 @@ fun WaterScanner(
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-        key(mode) {
-            when (mode) {
-                ScannerMode.RECOGNITION -> {
-                    MLScreen(
-                        modifier = Modifier.fillMaxSize(),
-                        onResult = { result ->
-                            detectionResult = result
-                        },
-                        onCameraReady = {
-                            cameraProvider = it
-                        }
-                    )
-                }
-
-                ScannerMode.DETECTION -> {
-                    Log.d("AR_DEBUG", "SelectedModel = $selectedModel")
-                    ARScreen(
-                        modifier = Modifier.fillMaxSize(),
-                        modelPath = selectedModel
-                    )
-                }
+        MLScreen(
+            modifier = Modifier.fillMaxSize(),
+            onResult = { result ->
+                detectionResult = result
+            },
+            onDetectionStateChanged = {
+                isDetected = it
+            },
+            onCameraReady = {
+                cameraProvider = it
             }
-        }
+        )
 
+        // Top bar
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 90 .dp)
+                .padding(top = 90.dp)
         ) {
 
             BackHomeButton(
@@ -89,9 +73,7 @@ fun WaterScanner(
                     .clip(
                         RoundedCornerShape(
                             topStart = 32.dp,
-                            bottomStart = 32.dp,
-                            topEnd = 0.dp,
-                            bottomEnd = 0.dp
+                            bottomStart = 32.dp
                         )
                     )
                     .background(MaterialTheme.colorScheme.primary)
@@ -103,6 +85,7 @@ fun WaterScanner(
             }
         }
 
+        // Scan Frame
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -110,59 +93,33 @@ fun WaterScanner(
             ScanFrameOverlay()
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(alignment = Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 90.dp), // leave space for BottomBar
-            contentAlignment = Alignment.Center
-        ) {
-            ScannerModeControls(
-                mode = mode,
-                onModeChange = { mode = it }
-            )
-        }
+        // Result card + device data
+        if (detectionResult != null) {
 
-        if (mode == ScannerMode.RECOGNITION) {
-            detectionResult?.let { model ->
+            val model = detectionResult!!
+            val deviceId = model.deviceId
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 170.dp)
+            LaunchedEffect(deviceId) {
+                deviceRepo.listenDevice(deviceId) {
+                    deviceData = it
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 170.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        DetectionResultCard(
-                            objectName = model.name,
-                            waterUsage = model.waterUsage,
-                            createdAt = model.createdAt
-                        )
-
-                        Button(
-                            onClick = {
-                                isMLActive = false
-                                cameraProvider?.unbindAll()
-                                selectedModel = "models/water_pump.glb"
-                                mode = ScannerMode.DETECTION
-                            },
-                            elevation = ButtonDefaults.buttonElevation(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            )
-                        ) {
-                            Text(
-                                "View in AR",
-                                color = MaterialTheme.colorScheme.surface
-                            )
-                        }
-                    }
+                    DetectionResultCard(
+                        objectName = model.name,
+                        flowRate = deviceData?.flowRate ?: 0f,
+                        totalLitres = deviceData?.totalLitres ?: 0f
+                    )
                 }
             }
         }

@@ -64,9 +64,6 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
 
-    // ARCore
-    implementation(libs.arsceneview)
-
     // Image Classification
     implementation(libs.mlkit.image.labeling)
 
@@ -81,6 +78,10 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
+
+    // Map
+    implementation(libs.google.maps)
+    implementation(libs.google.location)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

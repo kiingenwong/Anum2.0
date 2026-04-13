@@ -7,9 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.*
+import com.example.anum2.ui.screens.feature.map.WaterMap
 import com.example.anum2.ui.screens.home.HomeScreen
-import com.example.anum2.ui.screens.home.feature.scanner.domain.WaterScanner
-import com.example.anum2.ui.screens.home.feature.map.WaterMap
+import com.example.anum2.ui.screens.feature.scanner.domain.WaterScanner
 import com.example.anum2.ui.screens.home.feature.meter.WaterMeter
 import com.example.anum2.ui.screens.home.feature.scanner.domain.ScannerGuide
 import com.example.anum2.ui.screens.home.feature.scanner.domain.WaterFPRanking
@@ -85,7 +85,7 @@ fun MainScaffold() {
             }
 
             composable("water_meter") {
-                WaterMeter()
+                WaterMeter(navController)
             }
 
             // Non-bottom navigation bar
