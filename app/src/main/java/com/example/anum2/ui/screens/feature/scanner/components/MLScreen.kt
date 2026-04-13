@@ -1,4 +1,4 @@
-package com.example.anum2.ui.screens.home.feature.scanner.components
+package com.example.anum2.ui.screens.feature.scanner.components
 
 import android.annotation.SuppressLint
 import android.os.Handler
@@ -8,20 +8,16 @@ import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.example.anum2.core.ml.TFLiteDetector
 import com.example.anum2.core.model.DetectionBox
 import com.example.anum2.feature.scanner.ui.BoundingBoxOverlay
-import com.example.anum2.ui.screens.home.feature.scanner.model.RecognitionModel
+import com.example.anum2.core.model.RecognitionModel
+import com.example.anum2.core.repository.RecognitionRepo
 import java.util.concurrent.Executors
 
 @SuppressLint("UnsafeOptInUsageError")
@@ -29,11 +25,14 @@ import java.util.concurrent.Executors
 fun MLScreen(
     modifier: Modifier = Modifier,
     onResult: (RecognitionModel?) -> Unit,
+    onDetectionStateChanged: (Boolean) -> Unit,
     onCameraReady: ((ProcessCameraProvider) -> Unit)? = null,
 ) {
 
-    val context = LocalContext.current
     var boxes by remember { mutableStateOf<List<DetectionBox>>(emptyList()) }
+    var isDetected by remember { mutableStateOf(false) }
+
+    val repo = remember { RecognitionRepo() }
 
     AndroidView(
         modifier = modifier,
@@ -58,51 +57,63 @@ fun MLScreen(
 
                 val executor = Executors.newSingleThreadExecutor()
 
+                var isProcessing = false
                 var lastAnalyzedTime = 0L
 
                 imageAnalysis.setAnalyzer(executor) { imageProxy ->
 
+                    val currentTime = System.currentTimeMillis()
+
+                    if (currentTime - lastAnalyzedTime < 300) {
+                        imageProxy.close()
+                        return@setAnalyzer
+                    }
+
+                    if (isProcessing) {
+                        imageProxy.close()
+                        return@setAnalyzer
+                    }
+
+                    isProcessing = true
+                    lastAnalyzedTime = currentTime
+
                     try {
-                        val currentTime = System.currentTimeMillis()
-
-                        // Throttle (reduce lag)
-                        if (currentTime - lastAnalyzedTime < 800) {
-                            imageProxy.close()
-                            return@setAnalyzer
-                        }
-
-                        lastAnalyzedTime = currentTime
-
-                        Log.d("TFLite", "Running detection...")
-
                         val detectedBoxes = detector.detect(imageProxy)
 
                         Handler(Looper.getMainLooper()).post {
 
-                            boxes = detectedBoxes
+                            val bestBox = detectedBoxes.maxByOrNull { it.confidence }
+
+                            boxes = if (bestBox != null && bestBox.confidence > 0.3f) {
+                                listOf(bestBox)
+                            } else {
+                                emptyList()
+                            }
 
                             val confidence = detectedBoxes.maxOfOrNull { it.confidence } ?: 0f
 
-                            Log.d("TFLite", "Detections: ${detectedBoxes.size}, Max confidence: $confidence")
+                            if (confidence > 0.3f) {
+                                if (!isDetected) {
+                                    isDetected = true
+                                    onDetectionStateChanged(true)
 
-                            if (confidence > 0.1f) {
-                                onResult(
-                                    RecognitionModel(
-                                        objectId = "tflite",
-                                        name = "Pipe Detected",
-                                        label = "Confidence: ${"%.2f".format(confidence)}",
-                                        waterUsage = 1000.0,
-                                        createdAt = System.currentTimeMillis()
-                                    )
-                                )
+                                    val label = "water_system"
+                                    repo.getRecognitionByLabel(label) {
+                                        onResult(it)
+                                    }
+                                }
                             } else {
+                                isDetected = false  
+                                onDetectionStateChanged(false)
                                 onResult(null)
                             }
                         }
 
                     } catch (e: Exception) {
-                        Log.e("TFLite", "Error: ${e.message}")
+                        Log.e("ML", "Error: ${e.message}")
+                    } finally {
                         imageProxy.close()
+                        isProcessing = false
                     }
                 }
 

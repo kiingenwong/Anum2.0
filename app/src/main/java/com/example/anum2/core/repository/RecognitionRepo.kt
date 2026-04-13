@@ -1,24 +1,24 @@
-package com.example.anum2.ui.screens.home.feature.scanner.repository
+package com.example.anum2.core.repository
 
-import com.example.anum2.ui.screens.home.feature.scanner.model.RecognitionModel
+import com.example.anum2.core.model.RecognitionModel
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 
-class RecognitionRepository {
+class RecognitionRepo {
 
     private val database = FirebaseDatabase.getInstance(
         "https://anum2-c877a-default-rtdb.asia-southeast1.firebasedatabase.app/"
     )
 
-    private val ref = database.getReference("devices")
+    private val ref = database.getReference("recognitionModels")
 
-    fun getDeviceData(
-        deviceId: String,
+    fun getRecognitionByLabel(
+        label: String,
         onResult: (RecognitionModel?) -> Unit
     ) {
-        ref.child(deviceId)
+        ref.child(label.lowercase())
             .addListenerForSingleValueEvent(object : ValueEventListener {
 
                 override fun onDataChange(snapshot: DataSnapshot) {

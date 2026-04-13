@@ -1,9 +1,9 @@
 package com.example.anum2.ui.screens.home.feature.meter
 
 import androidx.compose.runtime.Composable
-import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 
 @Composable
-fun WaterMeter () {
+fun WaterMeter(navController: NavHostController) {
 
 }

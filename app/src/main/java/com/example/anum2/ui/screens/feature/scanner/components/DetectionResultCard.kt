@@ -12,13 +12,9 @@ import java.util.Locale
 @Composable
 fun DetectionResultCard(
     objectName: String,
-    waterUsage: Double,
-    createdAt: Long
+    flowRate: Float,
+    totalLitres: Float
 ) {
-    val formattedTime = SimpleDateFormat(
-        "yyyy-MM-dd HH:mm",
-        Locale.getDefault()
-    ).format(Date(createdAt))
 
     Card(
         modifier = Modifier
@@ -40,8 +36,15 @@ fun DetectionResultCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text("Water Usage: $waterUsage L", color = MaterialTheme.colorScheme.onSecondary)
-            Text("Created At: $formattedTime", color = MaterialTheme.colorScheme.onSecondary)
+            Text(
+                text = "Flow Rate: %.2f L/min".format(flowRate),
+                color = MaterialTheme.colorScheme.onSecondary
+            )
+
+            Text(
+                text = "Total Water Used: %.2f L".format(totalLitres),
+                color = MaterialTheme.colorScheme.onSecondary
+            )
         }
     }
 }
