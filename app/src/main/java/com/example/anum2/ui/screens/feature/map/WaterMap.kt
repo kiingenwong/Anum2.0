@@ -1,17 +1,28 @@
 package com.example.anum2.ui.screens.feature.map
 
 import android.os.Bundle
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.maps.*
 import com.google.android.gms.maps.model.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.anum2.ui.components.BackHomeButton
+import com.example.anum2.ui.theme.WaterBlue40
 
 @Composable
-fun WaterMap(modifier: Modifier = Modifier) {
+fun WaterMap(
+    modifier: Modifier = Modifier,
+    onBackHomeClick: () -> Unit
+) {
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -22,7 +33,7 @@ fun WaterMap(modifier: Modifier = Modifier) {
         }
     }
 
-    // 🔥 Handle lifecycle (VERY IMPORTANT)
+    // Lifecycle handling
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -42,34 +53,58 @@ fun WaterMap(modifier: Modifier = Modifier) {
         }
     }
 
-    AndroidView(
-        modifier = modifier,
-        factory = {
+    // 👇 MAIN LAYOUT (same pattern as scanner)
+    Box(modifier = modifier.fillMaxSize()) {
 
-            mapView.getMapAsync { googleMap ->
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = {
 
-                // 🔥 TEMPORARY: Hardcoded location for testing map integration
-                // TODO: Replace this with real-time location data from Firebase (lat, lng)
-                // Future:
-                // - Fetch device coordinates from Firebase Realtime Database
-                // - Dynamically update markers for each device
-                val deviceLocation = LatLng(3.1390, 101.6869) // Kuala Lumpur
+                mapView.getMapAsync { googleMap ->
 
-                googleMap.uiSettings.isZoomControlsEnabled = true
+                    val deviceLocation = LatLng(3.0851, 101.5328)
 
-                googleMap.moveCamera(
-                    CameraUpdateFactory.newLatLngZoom(deviceLocation, 15f)
-                )
+                    // ✅ Fix overlap issue
+                    googleMap.setPadding(
+                        0,
+                        0,
+                        0,
+                        200   // 👈 push Google UI up (adjust if needed)
+                    )
 
-                googleMap.addMarker(
-                    MarkerOptions()
-                        .position(deviceLocation)
-                        .title("Water Device - Demo")
-                        .snippet("Temporary location")
-                )
+                    // Optional: cleaner UI
+                    googleMap.uiSettings.isZoomControlsEnabled = false
+
+                    googleMap.moveCamera(
+                        CameraUpdateFactory.newLatLngZoom(deviceLocation, 15f)
+                    )
+
+                    googleMap.addMarker(
+                        MarkerOptions()
+                            .position(deviceLocation)
+                            .title("Water Device - Demo")
+                            .snippet("Temporary location")
+                    )
+                }
+
+                mapView
             }
+        )
 
-            mapView
+        // 👇 TOP BAR (same style as scanner)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 90.dp)
+        ) {
+
+            BackHomeButton(
+                onBackHomeClick = onBackHomeClick,
+                iconColor = WaterBlue40,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 16.dp)
+            )
         }
-    )
+    }
 }

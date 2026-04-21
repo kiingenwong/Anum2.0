@@ -10,9 +10,9 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.LifecycleOwner
 import com.example.anum2.core.ml.TFLiteDetector
 import com.example.anum2.core.model.DetectionBox
 import com.example.anum2.feature.scanner.ui.BoundingBoxOverlay
@@ -34,6 +34,21 @@ fun MLScreen(
 
     val repo = remember { RecognitionRepo() }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // ✅ ONE executor only
+    val executor = remember { Executors.newSingleThreadExecutor() }
+
+    var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+
+    // ✅ CLEANUP when leaving screen
+    DisposableEffect(Unit) {
+        onDispose {
+            cameraProvider?.unbindAll()
+            executor.shutdown()
+        }
+    }
+
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
@@ -43,8 +58,9 @@ fun MLScreen(
 
             cameraProviderFuture.addListener({
 
-                val cameraProvider = cameraProviderFuture.get()
-                onCameraReady?.invoke(cameraProvider)
+                val provider = cameraProviderFuture.get()
+                cameraProvider = provider
+                onCameraReady?.invoke(provider)
 
                 val preview = Preview.Builder().build()
                 preview.setSurfaceProvider(previewView.surfaceProvider)
@@ -54,8 +70,6 @@ fun MLScreen(
                 val imageAnalysis = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
-
-                val executor = Executors.newSingleThreadExecutor()
 
                 var isProcessing = false
                 var lastAnalyzedTime = 0L
@@ -84,7 +98,7 @@ fun MLScreen(
 
                             val bestBox = detectedBoxes.maxByOrNull { it.confidence }
 
-                            boxes = if (bestBox != null && bestBox.confidence > 0.3f) {
+                            boxes = if (bestBox != null && bestBox.confidence > 0.6f) {
                                 listOf(bestBox)
                             } else {
                                 emptyList()
@@ -92,7 +106,7 @@ fun MLScreen(
 
                             val confidence = detectedBoxes.maxOfOrNull { it.confidence } ?: 0f
 
-                            if (confidence > 0.3f) {
+                            if (confidence > 0.6f) {
                                 if (!isDetected) {
                                     isDetected = true
                                     onDetectionStateChanged(true)
@@ -103,7 +117,7 @@ fun MLScreen(
                                     }
                                 }
                             } else {
-                                isDetected = false  
+                                isDetected = false
                                 onDetectionStateChanged(false)
                                 onResult(null)
                             }
@@ -117,10 +131,10 @@ fun MLScreen(
                     }
                 }
 
-                cameraProvider.unbindAll()
+                provider.unbindAll()
 
-                cameraProvider.bindToLifecycle(
-                    ctx as LifecycleOwner,
+                provider.bindToLifecycle(
+                    lifecycleOwner,
                     CameraSelector.DEFAULT_BACK_CAMERA,
                     preview,
                     imageAnalysis

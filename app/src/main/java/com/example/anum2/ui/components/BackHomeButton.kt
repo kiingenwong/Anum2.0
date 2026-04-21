@@ -6,6 +6,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.anum2.R
@@ -14,6 +15,7 @@ import com.example.anum2.R
 fun BackHomeButton(
     onBackHomeClick: () -> Unit,
     modifier: Modifier,
+    iconColor: Color = MaterialTheme.colorScheme.onBackground
 ) {
     IconButton(
         onClick = onBackHomeClick,
@@ -22,7 +24,7 @@ fun BackHomeButton(
         Icon(
             painter = painterResource(R.drawable.previous),
             contentDescription = "Back",
-            tint = MaterialTheme.colorScheme.onBackground,
+            tint = iconColor,
             modifier = Modifier.size(32.dp)
         )
     }

@@ -94,7 +94,11 @@ fun MainScaffold() {
             }
 
             composable("map") {
-                WaterMap()
+                WaterMap(
+                    onBackHomeClick = {
+                        navController.navigate("home")
+                    }
+                )
             }
 
             composable("water_meter") {
