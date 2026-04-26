@@ -5,12 +5,20 @@ import androidx.compose.ui.graphics.Color
 // ===== Primary (Water Blue Theme) =====
 
 // Light tone (for Dark theme usage)
-val WaterBlue80 = Color(0xFF66D9FF)
-val DeepBlue80 = Color(0xFF63A4FF)
+
+val PrimaryBlue = Color(0xFF023E8A)
+
+val AccentCyan = Color(0xFF15C6FF)
+
+val DarkNavy = Color(0xFF052659)
 
 // Dark tone (for Light theme usage)
-val WaterBlue40 = Color(0xFF00C1FF)   // cyan
-val DeepBlue40 = Color(0xFF1976D2)    // navy
+
+val PrimaryBlueDark = Color(0xFF0353A4)
+
+val AccentCyanDark = Color(0xFF48D9FF)
+
+val SurfaceDark = Color(0xFF031B3D)
 
 
 // ===== Neutral Colors =====

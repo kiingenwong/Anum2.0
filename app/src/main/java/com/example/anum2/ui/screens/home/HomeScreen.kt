@@ -111,7 +111,7 @@ fun HomeScreen() {
 
                 IconButton(onClick = { }) {
                     Icon(
-                        painter = painterResource(R.drawable.setting),
+                        painter = painterResource(R.drawable.settings),
                         contentDescription = "Settings",
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(32.dp)

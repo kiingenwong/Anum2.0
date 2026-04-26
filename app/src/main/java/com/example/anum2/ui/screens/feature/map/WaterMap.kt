@@ -16,7 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.anum2.ui.components.BackHomeButton
-import com.example.anum2.ui.theme.WaterBlue40
+import com.example.anum2.ui.theme.PrimaryBlue
 
 @Composable
 fun WaterMap(
@@ -100,7 +100,7 @@ fun WaterMap(
 
             BackHomeButton(
                 onBackHomeClick = onBackHomeClick,
-                iconColor = WaterBlue40,
+                iconColor = PrimaryBlue,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 16.dp)

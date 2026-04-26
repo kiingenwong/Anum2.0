@@ -26,9 +26,10 @@ fun MainScaffold() {
 
     val bottomRoutes = listOf(
         "home",
-        "scanner",
         "map",
-        "water_meter"
+        "scan",
+        "water_meter",
+        "message"
     )
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
