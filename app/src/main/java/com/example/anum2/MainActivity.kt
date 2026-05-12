@@ -1,12 +1,23 @@
 package com.example.anum2
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.app.ActivityCompat
+import com.example.anum2.core.ar.UnityPlayerManager
 import com.example.anum2.ui.navigation.MainScaffold
 import com.example.anum2.ui.theme.Anum2Theme
+import com.example.anum2.ui.theme.ThemeMode
 import com.google.firebase.database.FirebaseDatabase
 
 class MainActivity : ComponentActivity() {
@@ -19,11 +30,66 @@ class MainActivity : ComponentActivity() {
             0
         )
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                1
+            )
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "anum_alerts",
+                "Water Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Abnormality alerts from water monitoring devices"
+            }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+
+        val prefs = getSharedPreferences("app_settings", MODE_PRIVATE)
+
         enableEdgeToEdge()
         setContent {
-            Anum2Theme {
-                MainScaffold()
+            val systemIsDark = isSystemInDarkTheme()
+            var themeMode by remember {
+                mutableStateOf(ThemeMode.valueOf(prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM"))
+            }
+            var notificationsEnabled by remember {
+                mutableStateOf(prefs.getBoolean("notifications_enabled", true))
+            }
+            val isDark = when (themeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> systemIsDark
+            }
+
+            Anum2Theme(darkTheme = isDark) {
+                MainScaffold(
+                    themeMode = themeMode,
+                    onThemeModeChange = { mode ->
+                        themeMode = mode
+                        prefs.edit().putString("theme_mode", mode.name).apply()
+                    },
+                    notificationsEnabled = notificationsEnabled,
+                    onNotificationsEnabledChange = { enabled ->
+                        notificationsEnabled = enabled
+                        prefs.edit().putBoolean("notifications_enabled", enabled).apply()
+                    }
+                )
             }
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        UnityPlayerManager.windowFocusChanged(hasFocus)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        UnityPlayerManager.configurationChanged(newConfig)
     }
 }

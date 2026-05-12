@@ -8,35 +8,46 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
 private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryBlueDark,
-    secondary = SurfaceDark,
-
-    background = Black,
-    surface = Black,
-    surfaceVariant = Gray80,
-
-    onPrimary = PrimaryBlueDark,
-    onSecondary = White,
+    primary = DarkPrimaryBlue,
+    onPrimary = DarkBackground,
+    primaryContainer = DarkPrimaryContainer,
+    onPrimaryContainer = White,
+    secondary = AccentCyan,
+    onSecondary = DarkBackground,
+    secondaryContainer = DarkSurfaceVariant,
+    onSecondaryContainer = White,
+    background = DarkBackground,
     onBackground = White,
-    onSurface = White
+    surface = DarkSurface,
+    onSurface = White,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkMutedText,
+    outline = DarkOutline
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = PrimaryBlue,
-    secondary = DarkNavy,
-
-    background = White,
-    surface = White,
-    surfaceVariant = Gray40,
-
-    onPrimary = PrimaryBlue,
-    onSecondary = Black,
-    onBackground = White,
-    onSurface = White
+    onPrimary = White,
+    primaryContainer = AccentCyanSoft,
+    onPrimaryContainer = FigmaBlueText,
+    secondary = AccentCyan,
+    onSecondary = FigmaBlueText,
+    secondaryContainer = LightSurfaceVariant,
+    onSecondaryContainer = FigmaBlueText,
+    background = LightBackground,
+    onBackground = FigmaBlueText,
+    surface = LightSurface,
+    onSurface = FigmaBlueText,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = LightMutedText,
+    outline = FigmaOutline
 )
 
 @Composable
@@ -56,9 +67,12 @@ fun Anum2Theme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+
+    CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }

@@ -58,6 +58,11 @@ android {
 
 dependencies {
 
+    implementation(project(":unityLibrary"))
+    // unity-classes.jar is only on :app's compile classpath here;
+    // the actual runtime classes are packaged by :unityLibrary into the APK.
+    compileOnly(files("${rootProject.projectDir}/unityLibrary/libs/unity-classes.jar"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
@@ -69,6 +74,7 @@ dependencies {
 
     // Firebase
     implementation(libs.firebase.database)
+    implementation(libs.firebase.auth)
 
     // Navigation & Serialization
     implementation(libs.androidx.navigation.compose)
@@ -88,6 +94,8 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
+    implementation("androidx.concurrent:concurrent-futures-ktx:1.2.0")
+    implementation("com.google.guava:guava:32.1.3-android")
 
     // Map
     implementation(libs.google.maps)
@@ -103,6 +111,4 @@ dependencies {
 
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
-
-    implementation(project(":unityLibrary"))
 }

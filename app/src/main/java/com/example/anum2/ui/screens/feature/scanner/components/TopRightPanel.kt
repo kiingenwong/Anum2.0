@@ -22,7 +22,7 @@ fun TopRightPanel (
                 Icon(
                     painter = painterResource(R.drawable.info),
                     contentDescription = "Guide",
-                    tint = MaterialTheme.colorScheme.onBackground,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -31,7 +31,7 @@ fun TopRightPanel (
                 Icon(
                     painter = painterResource(R.drawable.ranking),
                     contentDescription = "Ranking",
-                    tint = MaterialTheme.colorScheme.onBackground,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(32.dp)
                 )
             }

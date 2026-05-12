@@ -14,18 +14,39 @@ class DeviceRepo {
     fun listenDevice(
         deviceId: String,
         onResult: (DeviceModel?) -> Unit
-    ) {
-        ref.child(deviceId)
-            .addValueEventListener(object : ValueEventListener {
+    ): () -> Unit {
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                onResult(snapshot.getValue(DeviceModel::class.java))
+            }
+            override fun onCancelled(error: DatabaseError) {
+                onResult(null)
+            }
+        }
+        ref.child(deviceId).addValueEventListener(listener)
+        return { ref.child(deviceId).removeEventListener(listener) }
+    }
 
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    val device = snapshot.getValue(DeviceModel::class.java)
-                    onResult(device)
+    fun listenAllDevices(
+        onResult: (List<DeviceModel>) -> Unit
+    ): () -> Unit {
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = snapshot.children.mapNotNull { child ->
+                    val device = child.getValue(DeviceModel::class.java)
+                    device?.copy(id = child.key ?: device.id)
                 }
+                onResult(list)
+            }
+            override fun onCancelled(error: DatabaseError) {
+                onResult(emptyList())
+            }
+        }
+        ref.addValueEventListener(listener)
+        return { ref.removeEventListener(listener) }
+    }
 
-                override fun onCancelled(error: DatabaseError) {
-                    onResult(null)
-                }
-            })
+    fun setOnline(deviceId: String, online: Boolean) {
+        ref.child(deviceId).child("online").setValue(online)
     }
 }

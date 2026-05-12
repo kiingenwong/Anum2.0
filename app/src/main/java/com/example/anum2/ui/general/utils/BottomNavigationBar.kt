@@ -1,4 +1,4 @@
-package com.example.anum2.ui.utils
+package com.example.anum2.ui.general.utils
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,18 +24,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.anum2.R
+import com.example.anum2.ui.theme.DarkPrimaryBlue
+import com.example.anum2.ui.theme.FigmaCardEnd
+import com.example.anum2.ui.theme.FigmaCardStart
+import com.example.anum2.ui.theme.LocalDarkTheme
+
 
 @Composable
 fun BottomNavigationBar(
     selectedIndex: Int,
     onItemSelected: (Int) -> Unit,
 ) {
+    val isDark = LocalDarkTheme.current
+    val barStart = if (isDark) MaterialTheme.colorScheme.surface else FigmaCardStart
+    val barEnd = if (isDark) MaterialTheme.colorScheme.surfaceVariant else FigmaCardEnd
+    val borderColor = MaterialTheme.colorScheme.outline
+    val centerBtnBg = MaterialTheme.colorScheme.primary
+    val iconAccent = if (isDark) DarkPrimaryBlue else Color(0xFF5DA9F7)
 
     val items = listOf(
         BottomNavItem("home", R.drawable.home),
@@ -49,98 +61,57 @@ fun BottomNavigationBar(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
-
-        // ===== Navigation Bar =====
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(78.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(
-                    width = 2.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(28.dp)
-                )
-                .padding(horizontal = 24.dp),
-
+                .height(63.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Brush.horizontalGradient(listOf(barStart, barEnd)))
+                .border(width = 1.2.dp, color = borderColor, shape = RoundedCornerShape(20.dp))
+                .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
-            // ===== LEFT SIDE =====
             Row(
                 modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
-                BottomItem(
-                    item = items[0],
-                    isSelected = selectedIndex == 0,
-                    onClick = { onItemSelected(0) }
-                )
-
+                BottomItem(item = items[0], isSelected = selectedIndex == 0, iconAccent = iconAccent, onClick = { onItemSelected(0) })
                 Spacer(modifier = Modifier.width(30.dp))
-
-                BottomItem(
-                    item = items[1],
-                    isSelected = selectedIndex == 1,
-                    onClick = { onItemSelected(1) }
-                )
+                BottomItem(item = items[1], isSelected = selectedIndex == 1, iconAccent = iconAccent, onClick = { onItemSelected(1) })
             }
 
-            // CENTER SPACE FOR SCAN BUTTON
-            Spacer(modifier = Modifier.width(74.dp))
+            Spacer(modifier = Modifier.width(80.dp))
 
-            // ===== RIGHT SIDE =====
             Row(
                 modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
-                BottomItem(
-                    item = items[3],
-                    isSelected = selectedIndex == 3,
-                    onClick = { onItemSelected(3) }
-                )
-
+                BottomItem(item = items[3], isSelected = selectedIndex == 3, iconAccent = iconAccent, onClick = { onItemSelected(3) })
                 Spacer(modifier = Modifier.width(38.dp))
-
-                BottomItem(
-                    item = items[4],
-                    isSelected = selectedIndex == 4,
-                    onClick = { onItemSelected(4) }
-                )
+                BottomItem(item = items[4], isSelected = selectedIndex == 4, iconAccent = iconAccent, onClick = { onItemSelected(4) })
             }
         }
 
-        // ===== Floating Scan Button =====
         Box(
             modifier = Modifier
-                .offset(y = (-30).dp)
-                .size(76.dp)
+                .offset(y = (-31).dp)
+                .size(64.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
-                .border(
-                    width = 2.dp,
-                    color = Color.White,
-                    shape = CircleShape
-                )
-                .clickable {
-                    onItemSelected(2)
-                },
+                .background(centerBtnBg)
+                .border(width = 2.dp, color = Color.White, shape = CircleShape)
+                .clickable { onItemSelected(2) },
             contentAlignment = Alignment.Center
         ) {
-
             Icon(
                 painter = painterResource(R.drawable.scan),
                 contentDescription = "Scan",
-                tint = Color.White,
-                modifier = Modifier.size(34.dp)
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(29.dp)
             )
         }
     }
@@ -150,35 +121,36 @@ fun BottomNavigationBar(
 fun BottomItem(
     item: BottomNavItem,
     isSelected: Boolean,
+    iconAccent: Color,
     onClick: () -> Unit
 ) {
+    val contentColor = if (isSelected) MaterialTheme.colorScheme.primary else iconAccent
+    val textColor = MaterialTheme.colorScheme.onBackground
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .clickable { onClick() }
-            .padding(vertical = 4.dp)
+            .width(42.dp)
+            .padding(vertical = 3.dp)
     ) {
-
         Icon(
             painter = painterResource(item.icon),
             contentDescription = item.label,
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(23.dp)
+            tint = contentColor,
+            modifier = Modifier.size(24.dp)
         )
-
         Text(
             text = item.label,
-            color = MaterialTheme.colorScheme.onPrimary,
-            fontSize = 10.sp,
-            fontWeight = if (isSelected)
-                FontWeight.SemiBold
-            else
-                FontWeight.Medium
+            color = textColor,
+            fontSize = 8.sp,
+            letterSpacing = 0.5.sp,
+            fontWeight = FontWeight.ExtraBold
         )
     }
 }
+
 data class BottomNavItem(
     val label: String,
     val icon: Int
