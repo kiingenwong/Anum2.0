@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.anum2.core.model.UserProfile
 import com.example.anum2.core.repository.AuthRepo
 import com.example.anum2.core.repository.UserProfileRepo
 import com.example.anum2.ui.general.design.FigmaTopBar
@@ -72,7 +73,10 @@ fun EditProfileScreen(onBackClick: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            AuthInfoCard("Only the username can be changed. ($USERNAME_MIN–$USERNAME_MAX characters)")
+            AuthInfoCard(
+                "Only the username can be changed ($USERNAME_MIN–$USERNAME_MAX characters). " +
+                "To update company info, contact anumapp0727@gmail.com."
+            )
 
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -110,10 +114,26 @@ fun EditProfileScreen(onBackClick: () -> Unit) {
                 if (usernameError == null) {
                     scope.launch {
                         isLoading = true
-                        authRepo.updateDisplayName(username).fold(
-                            onSuccess = { isLoading = false; showToast = true },
-                            onFailure = { isLoading = false; serverError = it.message }
+                        val uid = currentUser?.uid ?: run {
+                            isLoading = false
+                            return@launch
+                        }
+                        val dn = authRepo.updateDisplayName(username)
+                        val pf = profileRepo.saveProfile(
+                            uid,
+                            UserProfile(
+                                username = username,
+                                companyName = companyName,
+                                companyCode = companyCode,
+                                location = location
+                            )
                         )
+                        isLoading = false
+                        when {
+                            dn.isFailure -> serverError = dn.exceptionOrNull()?.message
+                            pf.isFailure -> serverError = pf.exceptionOrNull()?.message
+                            else         -> showToast = true
+                        }
                     }
                 }
             }

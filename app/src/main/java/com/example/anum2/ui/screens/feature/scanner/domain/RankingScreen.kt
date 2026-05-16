@@ -38,18 +38,28 @@ import androidx.compose.ui.unit.sp
 import com.example.anum2.R
 import com.example.anum2.core.model.DeviceModel
 import com.example.anum2.core.repository.DeviceRepo
+import com.example.anum2.core.repository.UserProfileRepo
+import com.google.firebase.auth.FirebaseAuth
+import androidx.compose.runtime.LaunchedEffect
 import com.example.anum2.ui.general.design.FigmaTopBar
 import com.example.anum2.ui.general.design.GlassCard
 import com.example.anum2.ui.general.design.ScreenBackground
 
 @Composable
 fun RankingScreen(onBackClick: () -> Unit) {
-    val repo = remember { DeviceRepo() }
+    var companyCode by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
+        UserProfileRepo().loadProfile(uid).onSuccess { companyCode = it?.companyCode ?: "" }
+    }
+    val repo = remember(companyCode) {
+        if (companyCode.isNotEmpty()) DeviceRepo(companyCode) else null
+    }
     var devices by remember { mutableStateOf(emptyList<DeviceModel>()) }
 
-    DisposableEffect(Unit) {
-        val cancel = repo.listenAllDevices { devices = it }
-        onDispose { cancel() }
+    DisposableEffect(repo) {
+        val cancel = repo?.listenAllDevices { devices = it }
+        onDispose { cancel?.invoke() }
     }
 
     val totalLitres = devices.sumOf { it.totalLitres.toDouble() }
@@ -123,7 +133,7 @@ fun RankingScreen(onBackClick: () -> Unit) {
                             }
                         } else {
                             devices.forEach { device ->
-                                DeviceRow(device = device, repo = repo)
+                                repo?.let { DeviceRow(device = device, repo = it) }
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 4.dp),
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)

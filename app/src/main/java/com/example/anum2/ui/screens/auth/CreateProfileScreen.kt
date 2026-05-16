@@ -100,7 +100,10 @@ fun CreateProfileScreen(
                     AuthField(
                         label = "Company\nCode",
                         value = companyCode,
-                        onValueChange = { companyCode = it; companyCodeError = null },
+                        onValueChange = {
+                            companyCode = it.filterNot { ch -> ch.isWhitespace() }
+                            companyCodeError = null
+                        },
                         errorMessage = companyCodeError
                     )
                     AuthDropdownField(
@@ -129,7 +132,15 @@ fun CreateProfileScreen(
                             onSuccess = {
                                 val uid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
                                 authRepo.updateDisplayName(username)
-                                profileRepo.saveProfile(uid, UserProfile(companyName, companyCode, location))
+                                profileRepo.saveProfile(
+                                    uid,
+                                    UserProfile(
+                                        username = username,
+                                        companyName = companyName,
+                                        companyCode = companyCode,
+                                        location = location
+                                    )
+                                )
                                     .fold(
                                         onSuccess = { isLoading = false; showSuccess = true },
                                         onFailure = { isLoading = false; serverError = it.message }

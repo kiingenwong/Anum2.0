@@ -24,6 +24,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Pre-warm Unity so the first WaterMeter / WaterScanner open is fast.
+        // getOrCreate() constructs the player but does NOT call resume(), so no
+        // camera / Vuforia access happens until the AndroidView is attached.
+        UnityPlayerManager.getOrCreate(this)
+
         ActivityCompat.requestPermissions(
             this,
             arrayOf(android.Manifest.permission.CAMERA),

@@ -36,6 +36,11 @@ import androidx.compose.ui.unit.sp
 import com.example.anum2.R
 import com.example.anum2.core.model.MeterHistoryModel
 import com.example.anum2.core.repository.MeterHistoryRepo
+import com.example.anum2.core.repository.UserProfileRepo
+import com.google.firebase.auth.FirebaseAuth
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
 import com.example.anum2.ui.general.design.FigmaTopBar
 import com.example.anum2.ui.general.design.GlassCard
@@ -57,9 +62,16 @@ fun CostResultScreen(
         MeterResult(current = current, previous = previous, usage = usage, cost = usage * tariffRate)
     }
 
-    val historyRepo = remember { MeterHistoryRepo() }
+    var companyCode by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
-        historyRepo.addEntry(
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
+        UserProfileRepo().loadProfile(uid).onSuccess { companyCode = it?.companyCode ?: "" }
+    }
+    val historyRepo = remember(companyCode) {
+        if (companyCode.isNotEmpty()) MeterHistoryRepo(companyCode) else null
+    }
+    LaunchedEffect(historyRepo) {
+        historyRepo?.addEntry(
             MeterHistoryModel(
                 month = getCurrentMonthLabel(),
                 previous = prevDigits,

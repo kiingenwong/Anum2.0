@@ -3,13 +3,13 @@ package com.example.anum2.core.repository
 import com.example.anum2.core.model.DeviceModel
 import com.google.firebase.database.*
 
-class DeviceRepo {
+class DeviceRepo(companyCode: String) {
 
     private val database = FirebaseDatabase.getInstance(
         "https://anum2-c877a-default-rtdb.asia-southeast1.firebasedatabase.app/"
     )
 
-    private val ref = database.getReference("devices")
+    private val ref = database.getReference("devices/$companyCode")
 
     fun listenDevice(
         deviceId: String,
@@ -33,7 +33,8 @@ class DeviceRepo {
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val list = snapshot.children.mapNotNull { child ->
-                    val device = child.getValue(DeviceModel::class.java)
+                    val device = runCatching { child.getValue(DeviceModel::class.java) }
+                        .getOrNull()
                     device?.copy(id = child.key ?: device.id)
                 }
                 onResult(list)

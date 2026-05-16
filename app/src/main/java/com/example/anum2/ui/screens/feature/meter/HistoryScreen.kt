@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.anum2.core.model.MeterHistoryModel
 import com.example.anum2.core.repository.MeterHistoryRepo
+import com.example.anum2.core.repository.UserProfileRepo
+import com.google.firebase.auth.FirebaseAuth
 import com.example.anum2.ui.general.design.FigmaTopBar
 import com.example.anum2.ui.general.design.GlassCard
 import com.example.anum2.ui.general.design.ScreenBackground
@@ -56,12 +58,17 @@ import java.util.Calendar
 
 @Composable
 fun HistoryScreen(onBackClick: () -> Unit) {
-    val repo = remember { MeterHistoryRepo() }
+    var companyCode by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
+        UserProfileRepo().loadProfile(uid).onSuccess { companyCode = it?.companyCode ?: "" }
+    }
+    val repo = remember(companyCode) { if (companyCode.isNotEmpty()) MeterHistoryRepo(companyCode) else null }
     var entries by remember { mutableStateOf<List<MeterHistoryModel>>(emptyList()) }
 
-    DisposableEffect(Unit) {
-        val cancel = repo.listenAll { entries = it }
-        onDispose { cancel() }
+    DisposableEffect(repo) {
+        val cancel = repo?.listenAll { entries = it }
+        onDispose { cancel?.invoke() }
     }
 
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
@@ -98,14 +105,15 @@ fun HistoryScreen(onBackClick: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
 
     ScreenBackground {
-        FigmaTopBar(title = "Water Meter History", showBack = true, onBackClick = onBackClick)
+        Column(Modifier.fillMaxSize()) {
+            FigmaTopBar(title = "Water Meter History", showBack = true, onBackClick = onBackClick)
 
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(top = 161.dp)
-        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
             // Chart card
             GlassCard(
                 modifier = Modifier
@@ -233,6 +241,7 @@ fun HistoryScreen(onBackClick: () -> Unit) {
                 }
             }
             Spacer(modifier = Modifier.height(120.dp))
+        }
         }
     }
 }

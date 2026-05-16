@@ -33,7 +33,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.anum2.R
-import com.example.anum2.core.ar.MeterTrackingBridge
 import com.example.anum2.core.ar.UnityReadyBridge
 import com.example.anum2.core.ar.UnityScene
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +49,6 @@ fun WaterMeter(
     onNavigateToResult: (prevDigits: String, currDigits: String) -> Unit = { _, _ -> },
     onHistoryClick: () -> Unit = {}
 ) {
-    val isDetected by MeterTrackingBridge.isTracked.collectAsState()
     val unityReady by UnityReadyBridge.ready.collectAsState()
 
     LaunchedEffect(unityReady) {

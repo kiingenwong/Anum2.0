@@ -58,8 +58,11 @@ import com.example.anum2.core.model.DeviceModel
 import com.example.anum2.core.model.MeterHistoryModel
 import com.example.anum2.core.repository.DeviceRepo
 import com.example.anum2.core.repository.MeterHistoryRepo
+import com.example.anum2.core.repository.UserProfileRepo
 import com.example.anum2.ui.general.design.GlassCard
 import com.example.anum2.ui.general.design.ScreenBackground
+import com.example.anum2.ui.screens.feature.chat.AIChatSheet
+import com.example.anum2.ui.theme.DarkNavy
 import com.example.anum2.ui.theme.LocalDarkTheme
 import com.google.firebase.auth.FirebaseAuth
 import java.util.Calendar
@@ -83,17 +86,23 @@ fun HomeScreen(
     onDevicesClick: () -> Unit = {}
 ) {
     var tipIndex by remember { mutableStateOf(0) }
+    var showChat by remember { mutableStateOf(false) }
 
-    val deviceRepo = remember { DeviceRepo() }
-    val historyRepo = remember { MeterHistoryRepo() }
+    var companyCode by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
+        UserProfileRepo().loadProfile(uid).onSuccess { companyCode = it?.companyCode ?: "" }
+    }
+    val deviceRepo = remember(companyCode) { if (companyCode.isNotEmpty()) DeviceRepo(companyCode) else null }
+    val historyRepo = remember(companyCode) { if (companyCode.isNotEmpty()) MeterHistoryRepo(companyCode) else null }
     var devices by remember { mutableStateOf<List<DeviceModel>>(emptyList()) }
     var latestHistory by remember { mutableStateOf<MeterHistoryModel?>(null) }
     var allHistory by remember { mutableStateOf<List<MeterHistoryModel>>(emptyList()) }
 
-    LaunchedEffect(Unit) {
-        deviceRepo.listenAllDevices { newDevices -> devices = newDevices }
-        historyRepo.listenLatest { latestHistory = it }
-        historyRepo.listenAll { allHistory = it }
+    LaunchedEffect(deviceRepo, historyRepo) {
+        deviceRepo?.listenAllDevices { newDevices -> devices = newDevices }
+        historyRepo?.listenLatest { latestHistory = it }
+        historyRepo?.listenAll { allHistory = it }
     }
 
     val pagerState = rememberPagerState(pageCount = { devices.size.coerceAtLeast(1) })
@@ -126,7 +135,7 @@ fun HomeScreen(
                     HeroStatusCard(
                         device = device,
                         onClick = onDevicesClick,
-                        onToggle = { online -> deviceRepo.setOnline(device.id, online) }
+                        onToggle = { online -> deviceRepo?.setOnline(device.id, online) }
                     )
                 }
                 if (devices.size > 1) {
@@ -157,6 +166,33 @@ fun HomeScreen(
             WaterTipCard(
                 tip = waterTips[tipIndex],
                 onNext = { tipIndex = (tipIndex + 1) % waterTips.size }
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 120.dp)
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(DarkNavy)
+                .clickable { showChat = true },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painterResource(R.drawable.ai_chat),
+                contentDescription = "chat with ai",
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(26.dp)
+            )
+        }
+
+        if (showChat) {
+            AIChatSheet(
+                onDismiss = { showChat = false },
+                flowRate = currentDevice?.flowRate ?: 0f,
+                totalLitres = currentDevice?.totalLitres ?: 0f,
+                latestCost = latestHistory?.cost ?: 0f
             )
         }
     }

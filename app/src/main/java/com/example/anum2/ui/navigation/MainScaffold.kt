@@ -32,6 +32,8 @@ import androidx.navigation.compose.*
 import com.example.anum2.R
 import com.example.anum2.core.model.NotificationModel
 import com.example.anum2.core.repository.NotificationRepo
+import com.example.anum2.core.repository.UserProfileRepo
+import com.google.firebase.auth.FirebaseAuth
 import com.example.anum2.ui.general.design.WifiWarningBanner
 import com.example.anum2.ui.general.utils.BottomNavigationBar
 import com.example.anum2.ui.screens.auth.CreateProfileScreen
@@ -92,10 +94,17 @@ fun MainScaffold(
 
     // System notification on new alert
     val context = LocalContext.current
-    val notifRepo = remember { NotificationRepo() }
+    var companyCode by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
+        UserProfileRepo().loadProfile(uid).onSuccess { companyCode = it?.companyCode ?: "" }
+    }
+    val notifRepo = remember(companyCode) {
+        if (companyCode.isNotEmpty()) NotificationRepo(companyCode) else null
+    }
     var knownIds by remember { mutableStateOf<Set<String>?>(null) }
-    DisposableEffect(Unit) {
-        val cancel = notifRepo.listenAll { list ->
+    DisposableEffect(notifRepo) {
+        val cancel = notifRepo?.listenAll { list ->
             val currentIds = list.map { it.id }.toSet()
             val prev = knownIds
             if (prev == null) {
@@ -108,7 +117,7 @@ fun MainScaffold(
                 knownIds = currentIds
             }
         }
-        onDispose { cancel() }
+        onDispose { cancel?.invoke() }
     }
 
     var bannerVisible    by remember { mutableStateOf(false) }

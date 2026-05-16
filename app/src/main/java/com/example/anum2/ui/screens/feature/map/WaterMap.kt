@@ -85,6 +85,8 @@ import androidx.core.graphics.scale
 import com.example.anum2.ui.general.design.GuideStep
 import com.example.anum2.core.model.DeviceModel
 import com.example.anum2.core.repository.DeviceRepo
+import com.example.anum2.core.repository.UserProfileRepo
+import com.google.firebase.auth.FirebaseAuth
 
 private const val MAPS_API_KEY = "AIzaSyC3lNJzk1zL7k2xohzN6xsqirvMN1yg5aE"
 
@@ -118,10 +120,18 @@ fun WaterMap(
     }
     var hasInitiallyZoomed by remember { mutableStateOf(false) }
 
-    DisposableEffect(Unit) {
-        val repo = DeviceRepo()
-        val cancel = repo.listenAllDevices { devices = it }
-        onDispose { cancel() }
+    var companyCode by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
+        UserProfileRepo().loadProfile(uid).onSuccess { companyCode = it?.companyCode ?: "" }
+    }
+    val deviceRepo = remember(companyCode) {
+        if (companyCode.isNotEmpty()) DeviceRepo(companyCode) else null
+    }
+
+    DisposableEffect(deviceRepo) {
+        val cancel = deviceRepo?.listenAllDevices { devices = it }
+        onDispose { cancel?.invoke() }
     }
 
     var locationPermissionGranted by remember {

@@ -19,6 +19,10 @@ dependencyResolutionManagement {
         flatDir {
             dirs("unityLibrary/libs")
         }
+        // Firebase Unity SDK wrappers (firebase-app-unity, firebase-auth-unity,
+        // firebase-database-unity) are generated locally by Unity's External
+        // Dependency Manager and live in the Unity project, not the Android one.
+        maven { url = uri("C:/Anum_Unity/Assets/GeneratedLocalRepo/Firebase/m2repository") }
     }
 }
 
