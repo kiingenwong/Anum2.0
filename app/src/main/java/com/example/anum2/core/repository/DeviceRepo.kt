@@ -17,7 +17,8 @@ class DeviceRepo(companyCode: String) {
     ): () -> Unit {
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                onResult(snapshot.getValue(DeviceModel::class.java))
+                val device = snapshot.getValue(DeviceModel::class.java)
+                onResult(device?.copy(id = snapshot.key ?: device.id))
             }
             override fun onCancelled(error: DatabaseError) {
                 onResult(null)

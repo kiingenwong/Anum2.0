@@ -150,11 +150,17 @@ fun MainScaffold(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val selectedIndex = bottomRoutes.indexOf(currentRoute).let {
-        if (it == -1) 0 else it
+    val isMapWithDevice = currentRoute == "map/{deviceId}"
+    val selectedIndex = when {
+        currentRoute == "home" -> 0
+        currentRoute == "map" || isMapWithDevice -> 1
+        currentRoute == "scanner" -> 2
+        currentRoute == "water_meter" -> 3
+        currentRoute == "message" -> 4
+        else -> 0
     }
 
-    val showBottomBar = currentRoute in bottomRoutes
+    val showBottomBar = currentRoute in bottomRoutes || isMapWithDevice
 
     Column(Modifier.fillMaxSize()) {
 
@@ -231,6 +237,16 @@ fun MainScaffold(
                     )
                 }
 
+                composable("map/{deviceId}") { backStackEntry ->
+                    val deviceId = backStackEntry.arguments?.getString("deviceId") ?: ""
+                    WaterMap(
+                        initialDeviceId = deviceId,
+                        onRankingClick = {
+                            navController.navigate("water_fp_ranking")
+                        }
+                    )
+                }
+
                 composable("water_meter") {
                     WaterMeter(
                         onNavigateToResult = { prevDigits, currDigits ->
@@ -245,7 +261,15 @@ fun MainScaffold(
                 }
 
                 composable("message") {
-                    NotificationsScreen()
+                    NotificationsScreen(
+                        onNotifClick = { deviceId ->
+                            if (deviceId.isNotEmpty()) {
+                                navController.navigate("map/$deviceId")
+                            } else {
+                                navController.navigate("map")
+                            }
+                        }
+                    )
                 }
 
                 composable("settings") {

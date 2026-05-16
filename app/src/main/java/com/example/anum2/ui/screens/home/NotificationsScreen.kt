@@ -1,5 +1,6 @@
 package com.example.anum2.ui.screens.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,14 +15,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,7 +58,7 @@ import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotificationsScreen() {
+fun NotificationsScreen(onNotifClick: (deviceId: String) -> Unit = {}) {
     var companyCode by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
@@ -62,6 +68,7 @@ fun NotificationsScreen() {
     var notifications by remember { mutableStateOf<List<NotificationModel>>(emptyList()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var filterDateMillis by remember { mutableStateOf<Long?>(null) }
+    var showClearAllConfirm by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
 
     DisposableEffect(repo) {
@@ -155,13 +162,19 @@ fun NotificationsScreen() {
                         label = label,
                         showCalendarIcon = index == 0,
                         calendarActive = filterDateMillis != null,
-                        onCalendarClick = { showDatePicker = true }
+                        onCalendarClick = { showDatePicker = true },
+                        showClearAll = index == 0 && notifications.isNotEmpty(),
+                        onClearAllClick = { showClearAllConfirm = true }
                     )
                     Spacer(Modifier.height(10.dp))
                     items.forEach { notif ->
-                        NotificationCard(
+                        SwipeableNotificationCard(
                             notif = notif,
-                            onRead = { if (!notif.read) repo?.markAsRead(notif.id) }
+                            onClick = {
+                                if (!notif.read) repo?.markAsRead(notif.id)
+                                onNotifClick(notif.deviceId)
+                            },
+                            onDelete = { repo?.deleteNotification(notif.id) }
                         )
                         Spacer(Modifier.height(8.dp))
                     }
@@ -177,8 +190,6 @@ fun NotificationsScreen() {
             confirmButton = {
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { utcMs ->
-                        // selectedDateMillis is UTC midnight — convert to local midnight for correct
-                        // day comparison against notification timestamps (which are local-time).
                         val utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
                             .also { it.timeInMillis = utcMs }
                         filterDateMillis = Calendar.getInstance().run {
@@ -206,6 +217,85 @@ fun NotificationsScreen() {
             DatePicker(state = datePickerState)
         }
     }
+
+    if (showClearAllConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearAllConfirm = false },
+            title = {
+                Text(
+                    "Clear All Notifications?",
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            },
+            text = {
+                Text(
+                    "This will permanently delete all notifications and cannot be undone.",
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    repo?.clearAll()
+                    showClearAllConfirm = false
+                }) {
+                    Text("Clear All", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearAllConfirm = false }) {
+                    Text("Cancel", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeableNotificationCard(
+    notif: NotificationModel,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val dismissState = rememberSwipeToDismissBoxState()
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+            onDelete()
+        }
+    }
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(end = 4.dp)
+                    .background(Color(0xFFE53935), RoundedCornerShape(16.dp))
+                    .padding(end = 20.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Text(
+                    "Delete",
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            NotificationCard(notif = notif, onClick = onClick)
+        }
+    }
 }
 
 @Composable
@@ -213,32 +303,48 @@ private fun SectionHeader(
     label: String,
     showCalendarIcon: Boolean = false,
     calendarActive: Boolean = false,
-    onCalendarClick: () -> Unit = {}
+    onCalendarClick: () -> Unit = {},
+    showClearAll: Boolean = false,
+    onClearAllClick: () -> Unit = {}
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(
-            label,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
-        Spacer(Modifier.weight(1f))
-        if (showCalendarIcon) {
-            Icon(
-                painter = painterResource(R.drawable.calendar),
-                contentDescription = "Filter by date",
-                tint = if (calendarActive) MaterialTheme.colorScheme.primary
-                       else MaterialTheme.colorScheme.onBackground,
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Spacer(Modifier.weight(1f))
+            if (showCalendarIcon) {
+                Icon(
+                    painter = painterResource(R.drawable.calendar),
+                    contentDescription = "Filter by date",
+                    tint = if (calendarActive) MaterialTheme.colorScheme.primary
+                           else MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clickable { onCalendarClick() }
+                )
+            }
+        }
+        if (showCalendarIcon && showClearAll) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Clear All",
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
-                    .size(18.dp)
-                    .clickable { onCalendarClick() }
+                    .align(Alignment.End)
+                    .clickable { onClearAllClick() }
             )
         }
     }
 }
 
 @Composable
-private fun NotificationCard(notif: NotificationModel, onRead: () -> Unit) {
+private fun NotificationCard(notif: NotificationModel, onClick: () -> Unit) {
     val accentColor = if (notif.type == "high_flow") Color(0xFFF59E0B) else Color(0xFF5DA9F7)
     val titleText = when (notif.type) {
         "high_flow" -> "High Flow Alert"
@@ -251,7 +357,7 @@ private fun NotificationCard(notif: NotificationModel, onRead: () -> Unit) {
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        onClick = onRead
+        onClick = onClick
     ) {
         Row(
             modifier = Modifier
@@ -276,7 +382,7 @@ private fun NotificationCard(notif: NotificationModel, onRead: () -> Unit) {
                 Spacer(Modifier.height(2.dp))
                 Text(
                     notif.message,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha * 0.75f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha),
                     fontSize = 10.sp,
                     lineHeight = 14.sp
                 )

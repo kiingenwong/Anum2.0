@@ -39,7 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -108,6 +111,25 @@ fun HomeScreen(
     val pagerState = rememberPagerState(pageCount = { devices.size.coerceAtLeast(1) })
     val currentDevice = devices.getOrNull(pagerState.currentPage)
 
+    val todayStartMs = remember {
+        Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+    val todayUsageM3 = remember(allHistory) {
+        allHistory.filter { it.timestamp >= todayStartMs }
+                  .sumOf { it.usage.toDouble() }
+                  .toFloat()
+    }
+    var sessionPeakFlow by remember { mutableStateOf(0f) }
+    LaunchedEffect(currentDevice?.flowRate) {
+        val fr = currentDevice?.flowRate ?: 0f
+        if (fr > sessionPeakFlow) sessionPeakFlow = fr
+    }
+
     val username = remember {
         FirebaseAuth.getInstance().currentUser?.displayName?.takeIf { it.isNotBlank() } ?: "User"
     }
@@ -150,7 +172,7 @@ fun HomeScreen(
             Spacer(Modifier.height(24.dp))
             SectionLabel("Today's Summary")
             Spacer(Modifier.height(10.dp))
-            TodaySummaryRow(device = currentDevice)
+            TodaySummaryRow(dailyUsage = todayUsageM3, peakFlow = sessionPeakFlow)
 
             Spacer(Modifier.height(24.dp))
             SectionLabel("Overview")
@@ -172,19 +194,34 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 120.dp)
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(DarkNavy)
-                .clickable { showChat = true },
+                .padding(end = 20.dp, bottom = 85.dp)
+                .size(80.dp),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                painterResource(R.drawable.ai_chat),
-                contentDescription = "chat with ai",
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(26.dp)
+            // Blurred glow halo behind button
+            Box(
+                modifier = Modifier
+                    .size(68.dp)
+                    .blur(22.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                    .background(Color(0xFF4A9EE8).copy(alpha = 0.45f), CircleShape)
             )
+            // Button with elevation shadow
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .shadow(10.dp, CircleShape, spotColor = Color(0xFF4A9EE8))
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable { showChat = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painterResource(R.drawable.ai_chat),
+                    contentDescription = "chat with ai",
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
         }
 
         if (showChat) {
@@ -603,7 +640,7 @@ private fun UsageChartCanvas(progress: Float, ratios: List<Float>) {
 }
 
 @Composable
-private fun TodaySummaryRow(device: DeviceModel?) {
+private fun TodaySummaryRow(dailyUsage: Float, peakFlow: Float) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -613,7 +650,7 @@ private fun TodaySummaryRow(device: DeviceModel?) {
             iconBg = MaterialTheme.colorScheme.surfaceVariant,
             iconTint = Color.Unspecified,
             label = "Usage Today",
-            value = if (device != null) "%.4f m³".format(device.dailyUsage) else "—",
+            value = "%.4f m³".format(dailyUsage),
             modifier = Modifier.weight(1f)
         )
         TodayMetricCard(
@@ -621,7 +658,7 @@ private fun TodaySummaryRow(device: DeviceModel?) {
             iconBg = if (LocalDarkTheme.current) Color(0xFF0D3D1A) else Color(0xFFD9F7E2),
             iconTint = LiveGreen,
             label = "Peak Flow",
-            value = if (device != null) "%.2f L/min".format(device.peakFlow) else "—",
+            value = "%.2f L/min".format(peakFlow),
             modifier = Modifier.weight(1f)
         )
     }

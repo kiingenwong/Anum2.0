@@ -100,7 +100,8 @@ private data class RouteInfo(
 @Composable
 fun WaterMap(
     modifier: Modifier = Modifier,
-    onRankingClick: () -> Unit
+    onRankingClick: () -> Unit,
+    initialDeviceId: String = ""
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -119,6 +120,7 @@ fun WaterMap(
         BitmapFactory.decodeResource(context.resources, R.drawable.device_pin)?.scale(128, 128, false)
     }
     var hasInitiallyZoomed by remember { mutableStateOf(false) }
+    var initialDeviceHandled by remember { mutableStateOf(false) }
 
     var companyCode by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
@@ -257,7 +259,7 @@ fun WaterMap(
                     .icon(BitmapDescriptorFactory.fromBitmap(bitmap))
             )
         }
-        if (!hasInitiallyZoomed && locatedDevices.isNotEmpty()) {
+        if (!hasInitiallyZoomed && locatedDevices.isNotEmpty() && initialDeviceId.isEmpty()) {
             map.moveCamera(
                 CameraUpdateFactory.newLatLngZoom(
                     LatLng(locatedDevices.first().latitude, locatedDevices.first().longitude), 15f
@@ -265,6 +267,18 @@ fun WaterMap(
             )
             hasInitiallyZoomed = true
         }
+    }
+
+    // When navigated from a notification, zoom to and select that specific device.
+    LaunchedEffect(devices, googleMapRef) {
+        if (initialDeviceId.isEmpty() || initialDeviceHandled) return@LaunchedEffect
+        val map = googleMapRef ?: return@LaunchedEffect
+        val device = devices.firstOrNull { it.id == initialDeviceId } ?: return@LaunchedEffect
+        if (device.latitude == 0.0 && device.longitude == 0.0) return@LaunchedEffect
+        val pos = LatLng(device.latitude, device.longitude)
+        map.animateCamera(CameraUpdateFactory.newLatLngZoom(pos, 17f))
+        selectedMarker = pos to device.name.ifEmpty { device.id }
+        initialDeviceHandled = true
     }
 
     val mapView = remember { MapView(context).apply { onCreate(Bundle()) } }

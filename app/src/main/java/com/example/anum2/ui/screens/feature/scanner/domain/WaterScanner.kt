@@ -26,6 +26,7 @@ import com.example.anum2.core.ar.UnityReadyBridge
 import com.example.anum2.core.ar.UnityScene
 import com.example.anum2.core.model.DeviceModel
 import com.example.anum2.core.repository.DeviceRepo
+import com.example.anum2.core.repository.RecognitionRepo
 import com.example.anum2.core.repository.UserProfileRepo
 import com.google.firebase.auth.FirebaseAuth
 import com.example.anum2.ui.general.design.FigmaActionIcon
@@ -33,12 +34,11 @@ import com.example.anum2.ui.general.design.FigmaTopBar
 import com.example.anum2.ui.general.design.GuideStep
 import com.example.anum2.ui.screens.feature.meter.UnityPlayerView
 
-private const val SCANNER_DEVICE_ID = "device_1"
-
 @Composable
 fun WaterScanner() {
 
     val isTracked by ScannerTrackingBridge.isTracked.collectAsState()
+    val trackedTargetName by ScannerTrackingBridge.trackedTargetName.collectAsState()
     val unityReady by UnityReadyBridge.ready.collectAsState()
 
     var companyCode by remember { mutableStateOf("") }
@@ -47,7 +47,9 @@ fun WaterScanner() {
         UserProfileRepo().loadProfile(uid).onSuccess { companyCode = it?.companyCode ?: "" }
     }
     val deviceRepo = remember(companyCode) { if (companyCode.isNotEmpty()) DeviceRepo(companyCode) else null }
+    val recognitionRepo = remember(companyCode) { if (companyCode.isNotEmpty()) RecognitionRepo(companyCode) else null }
 
+    var recognizedDeviceId by remember { mutableStateOf<String?>(null) }
     var deviceData by remember { mutableStateOf<DeviceModel?>(null) }
     var showGuide by remember { mutableStateOf(false) }
 
@@ -56,10 +58,21 @@ fun WaterScanner() {
         if (unityReady) UnityScene.loadScanner()
     }
 
-    // Subscribe to live device data for the scanner device.
-    LaunchedEffect(deviceRepo) {
+    // When Unity recognises a new model target, look up its Firebase deviceId.
+    LaunchedEffect(recognitionRepo, trackedTargetName) {
+        val rr = recognitionRepo ?: return@LaunchedEffect
+        val name = trackedTargetName.ifBlank { return@LaunchedEffect }
+        rr.getRecognitionByLabel(name).onSuccess { model ->
+            recognizedDeviceId = model?.deviceId
+        }
+    }
+
+    // Subscribe to live data for the resolved device.
+    LaunchedEffect(deviceRepo, recognizedDeviceId) {
         val dr = deviceRepo ?: return@LaunchedEffect
-        val unsubscribe = dr.listenDevice(SCANNER_DEVICE_ID) { deviceData = it }
+        val dId = recognizedDeviceId ?: return@LaunchedEffect
+        deviceData = null
+        val unsubscribe = dr.listenDevice(dId) { deviceData = it }
         try {
             awaitCancellation()
         } finally {
@@ -75,7 +88,7 @@ fun WaterScanner() {
     // Forward live data to Unity once both tracking is active and data is available.
     LaunchedEffect(deviceData, isTracked) {
         val d = deviceData ?: return@LaunchedEffect
-        if (isTracked) UnityScene.sendScannerData(d.flowRate, d.totalLitres, d.id, d.name)
+        if (isTracked) UnityScene.sendScannerData(d.flowRate, d.totalLitres, d.id, d.name.ifBlank { d.id })
     }
 
     // Reset tracking flag on disposal.
