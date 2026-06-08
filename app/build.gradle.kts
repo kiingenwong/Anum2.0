@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.anum2"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -44,9 +44,24 @@ android {
     buildFeatures {
         compose = true
     }
+    aaptOptions {
+        noCompress += listOf(
+            ".unity3d",
+            ".ress",
+            ".resource",
+            ".obb",
+            ".bundle",
+            ".unityexp"
+        )
+    }
 }
 
 dependencies {
+
+    implementation(project(":unityLibrary"))
+    // unity-classes.jar is only on :app's compile classpath here;
+    // the actual runtime classes are packaged by :unityLibrary into the APK.
+    compileOnly(files("${rootProject.projectDir}/unityLibrary/libs/unity-classes.jar"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -59,13 +74,11 @@ dependencies {
 
     // Firebase
     implementation(libs.firebase.database)
+    implementation(libs.firebase.auth)
 
     // Navigation & Serialization
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
-
-    // ARCore
-    implementation(libs.arsceneview)
 
     // Image Classification
     implementation(libs.mlkit.image.labeling)
@@ -81,6 +94,12 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
+    implementation("androidx.concurrent:concurrent-futures-ktx:1.2.0")
+    implementation("com.google.guava:guava:32.1.3-android")
+
+    // Map
+    implementation(libs.google.maps)
+    implementation(libs.google.location)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
@@ -89,4 +108,7 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.kotlinx.serialization.json)
 }

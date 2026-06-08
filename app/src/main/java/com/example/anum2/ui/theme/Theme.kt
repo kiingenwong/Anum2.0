@@ -8,37 +8,51 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
+// Lets any composable check "are we in dark mode?" without passing the flag down by hand.
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
 private val DarkColorScheme = darkColorScheme(
-    primary = WaterBlue80,
-    secondary = DeepBlue80,
-
-    background = Black,
-    surface = Black,
-    surfaceVariant = Gray80,
-
-    onPrimary = White,
-    onSecondary = White,
+    primary = DarkPrimaryBlue,
+    onPrimary = DarkBackground,
+    primaryContainer = DarkPrimaryContainer,
+    onPrimaryContainer = White,
+    secondary = AccentCyan,
+    onSecondary = DarkBackground,
+    secondaryContainer = DarkSurfaceVariant,
+    onSecondaryContainer = White,
+    background = DarkBackground,
     onBackground = White,
-    onSurface = White
+    surface = DarkSurface,
+    onSurface = White,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkMutedText,
+    outline = DarkOutline
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = WaterBlue40,
-    secondary = DeepBlue40,
-
-    background = White,
-    surface = White,
-    surfaceVariant = Gray40,
-
+    primary = PrimaryBlue,
     onPrimary = White,
-    onSecondary = Black,
-    onBackground = White,
-    onSurface = White
+    primaryContainer = AccentCyanSoft,
+    onPrimaryContainer = FigmaBlueText,
+    secondary = AccentCyan,
+    onSecondary = FigmaBlueText,
+    secondaryContainer = LightSurfaceVariant,
+    onSecondaryContainer = FigmaBlueText,
+    background = LightBackground,
+    onBackground = FigmaBlueText,
+    surface = LightSurface,
+    onSurface = FigmaBlueText,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = LightMutedText,
+    outline = FigmaOutline
 )
 
+// Wraps the whole app. Picks the light or dark colour scheme and exposes darkTheme via
+// LocalDarkTheme so screens (and the Google Map style) can react to it.
 @Composable
 fun Anum2Theme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -56,9 +70,12 @@ fun Anum2Theme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+
+    CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }
