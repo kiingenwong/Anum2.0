@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
+// Lets any composable check "are we in dark mode?" without passing the flag down by hand.
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
 private val DarkColorScheme = darkColorScheme(
@@ -50,6 +51,8 @@ private val LightColorScheme = lightColorScheme(
     outline = FigmaOutline
 )
 
+// Wraps the whole app. Picks the light or dark colour scheme and exposes darkTheme via
+// LocalDarkTheme so screens (and the Google Map style) can react to it.
 @Composable
 fun Anum2Theme(
     darkTheme: Boolean = isSystemInDarkTheme(),

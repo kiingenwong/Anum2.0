@@ -37,6 +37,10 @@ import com.example.anum2.R
 import com.example.anum2.core.model.MeterHistoryModel
 import com.example.anum2.core.repository.MeterHistoryRepo
 import com.example.anum2.core.repository.UserProfileRepo
+import com.example.anum2.core.tariff.IndustrialTariff
+import com.example.anum2.core.tariff.TariffBill
+import com.example.anum2.core.tariff.TariffTable
+import com.example.anum2.core.tariff.calculateBill
 import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,30 +52,47 @@ import com.example.anum2.ui.general.design.ScreenBackground
 import com.example.anum2.ui.theme.DarkPrimaryBlue
 import com.example.anum2.ui.theme.LocalDarkTheme
 
+// Shows the result after the meter calculator runs: previous/current readings, usage, and the
+// estimated bill with a tier-by-tier breakdown. It also auto-saves this reading to history.
 @Composable
 fun CostResultScreen(
     prevDigits: String,
     currDigits: String,
     onBackClick: () -> Unit
 ) {
-    val tariffRate = 1.24f
-    val result = remember(prevDigits, currDigits) {
-        val current = parseMeterReading(currDigits)
-        val previous = parseMeterReading(prevDigits)
-        val usage = current - previous
-        MeterResult(current = current, previous = previous, usage = usage, cost = usage * tariffRate)
-    }
-
     var companyCode by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
-        UserProfileRepo().loadProfile(uid).onSuccess { companyCode = it?.companyCode ?: "" }
+        UserProfileRepo().loadProfile(uid).onSuccess {
+            companyCode = it?.companyCode ?: ""
+            location = it?.location ?: ""
+        }
     }
+    // Work out usage (current - previous) and run it through the tariff to get the bill.
+    val tariff = remember(location) { TariffTable.forLocation(location) }
+    val result = remember(prevDigits, currDigits, tariff) {
+        val current = parseMeterReading(currDigits)
+        val previous = parseMeterReading(prevDigits)
+        val usage = (current - previous).coerceAtLeast(0f)
+        val bill = calculateBill(usage, tariff)
+        MeterResult(
+            current = current,
+            previous = previous,
+            usage = usage,
+            cost = bill.finalCost,
+            bill = bill,
+            tariff = tariff
+        )
+    }
+
     val historyRepo = remember(companyCode) {
         if (companyCode.isNotEmpty()) MeterHistoryRepo(companyCode) else null
     }
+    // Once the repo is ready, persist this calculation as a new history entry (fires once).
     LaunchedEffect(historyRepo) {
-        historyRepo?.addEntry(
+        historyRepo ?: return@LaunchedEffect
+        historyRepo.addEntry(
             MeterHistoryModel(
                 month = getCurrentMonthLabel(),
                 previous = prevDigits,
@@ -158,7 +179,7 @@ fun CostResultScreen(
                 Spacer(Modifier.height(12.dp))
                 UsageCard(result)
                 Spacer(Modifier.height(12.dp))
-                BillCard(result, tariffRate)
+                BillCard(result)
                 Spacer(Modifier.height(100.dp))
             }
         }
@@ -241,7 +262,7 @@ private fun UsageCard(result: MeterResult) {
 }
 
 @Composable
-private fun BillCard(result: MeterResult, tariffRate: Float) {
+private fun BillCard(result: MeterResult) {
 
     GlassCard(
         modifier = Modifier.fillMaxWidth()
@@ -337,15 +358,64 @@ private fun BillCard(result: MeterResult, tariffRate: Float) {
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
+                Text(
+                    "Tariff group: ${result.tariff.tierLabel}",
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+                    fontSize = 11.sp
+                )
 
                 Spacer(Modifier.height(6.dp))
 
-                Text(
-                    "${formatUsage(result.usage)} × RM %.2f".format(tariffRate),
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
-                    fontSize = 12.sp
-                )
+                TierBreakdown(result.bill, result.tariff)
             }
+        }
+    }
+}
+
+// The "show your working" lines under the bill: first block, excess, and the min-charge note.
+@Composable
+private fun TierBreakdown(bill: TariffBill, tariff: IndustrialTariff) {
+    val textColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
+    val labelStyle = 12.sp
+
+    if (tariff.firstBlockRate == null) {
+        Text(
+            text = "0 – ${tariff.firstBlockUpTo} m³ = Min. Charge RM %.2f".format(tariff.minimumCharge),
+            color = textColor,
+            fontSize = labelStyle
+        )
+        if (bill.excessUsage > 0f) {
+            Text(
+                text = "Excess ${formatUsage(bill.excessUsage)} × RM %.2f = RM %.2f"
+                    .format(tariff.excessRate, bill.excessCost),
+                color = textColor,
+                fontSize = labelStyle
+            )
+        }
+    } else {
+        if (bill.firstBlockUsage > 0f) {
+            Text(
+                text = "${formatUsage(bill.firstBlockUsage)} × RM %.2f = RM %.2f"
+                    .format(tariff.firstBlockRate, bill.firstBlockCost),
+                color = textColor,
+                fontSize = labelStyle
+            )
+        }
+        if (bill.excessUsage > 0f) {
+            Text(
+                text = "Excess ${formatUsage(bill.excessUsage)} × RM %.2f = RM %.2f"
+                    .format(tariff.excessRate, bill.excessCost),
+                color = textColor,
+                fontSize = labelStyle
+            )
+        }
+        if (bill.minChargeApplied) {
+            Text(
+                text = "Min. Charge applied: RM %.2f".format(tariff.minimumCharge),
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = labelStyle,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -361,7 +431,14 @@ private fun formatUsage(value: Float): String {
     return "$s m³"
 }
 
-private data class MeterResult(val current: Float, val previous: Float, val usage: Float, val cost: Float)
+private data class MeterResult(
+    val current: Float,
+    val previous: Float,
+    val usage: Float,
+    val cost: Float,
+    val bill: TariffBill,
+    val tariff: IndustrialTariff
+)
 
 private fun getCurrentMonthLabel(): String {
     val c = java.util.Calendar.getInstance()
@@ -375,6 +452,7 @@ private fun getTodayLabel(): String {
     return "${c.get(java.util.Calendar.DAY_OF_MONTH)} ${months[c.get(java.util.Calendar.MONTH)]} ${c.get(java.util.Calendar.YEAR)}"
 }
 
+// Same 8-dial parsing as WaterMeter: turn the digit string into a real m³ value.
 private fun parseMeterReading(digits: String): Float {
     if (digits.isBlank()) return 0f
     val d = digits.filter { it.isDigit() }.takeLast(8).padStart(8, '0').map { it.digitToInt() }

@@ -55,12 +55,16 @@ import com.example.anum2.ui.theme.DarkPrimaryBlue
 import com.example.anum2.ui.theme.LocalDarkTheme
 import com.example.anum2.ui.theme.ThemeMode
 
+// Settings hub: profile shortcut, password / permissions / notifications toggles, the
+// light/dark theme picker, About & FAQ dialogs, and logout. Theme and notification state are
+// owned by MainActivity and passed in, so changes here persist app-wide.
 @Composable
 fun SettingsScreen(
     onLogoutClick: () -> Unit,
     onBackClick: () -> Unit,
     onResetClick: () -> Unit,
     onEditProfileClick: () -> Unit,
+    onChatClick: () -> Unit = {},
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
     notificationsEnabled: Boolean = true,
@@ -75,6 +79,7 @@ fun SettingsScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted -> onNotificationsEnabledChange(granted) }
 
+    // Permissions can only be changed in Android's own settings, so we deep-link there.
     val openAppSettings = {
         context.startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -84,7 +89,13 @@ fun SettingsScreen(
     }
 
     if (showAboutDialog) AboutDialog(onDismiss = { showAboutDialog = false })
-    if (showFaqDialog) FaqDialog(onDismiss = { showFaqDialog = false })
+    if (showFaqDialog) FaqDialog(
+        onDismiss = { showFaqDialog = false },
+        onChatClick = {
+            showFaqDialog = false
+            onChatClick()
+        }
+    )
 
     ScreenBackground {
         FigmaTopBar(title = "Settings", showBack = true, onBackClick = onBackClick)
@@ -146,6 +157,8 @@ fun SettingsScreen(
                         label = "Notifications",
                         checked = notificationsEnabled,
                         onCheckedChange = { enabled ->
+                            // Turning notifications on for the first time on Android 13+ needs
+                            // the runtime permission; older versions just flip the flag.
                             if (enabled) {
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                     notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -233,7 +246,10 @@ private fun AboutDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun FaqDialog(onDismiss: () -> Unit) {
+private fun FaqDialog(
+    onDismiss: () -> Unit,
+    onChatClick: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -247,7 +263,9 @@ private fun FaqDialog(onDismiss: () -> Unit) {
                 )
                 FaqItem(
                     q = "How is the water usage cost calculated?",
-                    a = "Enter your current and previous meter readings in the Water Meter tab. Cost is calculated at a tariff of RM 1.24/m³."
+                    a = "Enter your current and previous meter readings in the Water Meter tab. " +
+                            "Cost is calculated using Sarawak's tiered industrial water tariff, which depends on your division. " +
+                            "View the full table from Home → Tariff."
                 )
                 FaqItem(
                     q = "What is the Water Footprint Ranking?",
@@ -267,7 +285,7 @@ private fun FaqDialog(onDismiss: () -> Unit) {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.primary)
-                        .clickable { }
+                        .clickable(onClick = onChatClick)
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -379,6 +397,7 @@ private fun AppearanceItem(
     }
 }
 
+// The segmented Light / Default / Dark switch under the Appearance row.
 @Composable
 private fun ThemeModeSelector(
     selected: ThemeMode,

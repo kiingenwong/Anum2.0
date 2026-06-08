@@ -90,11 +90,17 @@ import com.google.firebase.auth.FirebaseAuth
 
 private const val MAPS_API_KEY = "AIzaSyC3lNJzk1zL7k2xohzN6xsqirvMN1yg5aE"
 
+// One travel mode's route result from the Google Directions API (status, ETA text, arrival time).
 private data class RouteInfo(
     val status: String,
     val durationText: String,
     val arrivalTime: String
 )
+
+// The Water Map screen. Shows every device as a pin on a Google Map, follows the light/dark
+// theme, and when a pin is tapped fetches walk/bike/car routes from the user's location and
+// offers to launch Google Maps navigation. Can also be opened pre-focused on one device (from
+// a notification) via initialDeviceId.
 
 @SuppressLint("LocalContextResourcesRead")
 @Composable
@@ -188,6 +194,7 @@ fun WaterMap(
         }
     }
 
+    // Swap the map's JSON style whenever dark mode toggles.
     LaunchedEffect(isDark, googleMapRef) {
         val map = googleMapRef ?: return@LaunchedEffect
         val styleRes = if (isDark) R.raw.map_style_dark else R.raw.map_style_light
@@ -212,6 +219,7 @@ fun WaterMap(
         val origin = currentLocation ?: return@LaunchedEffect
         isLoadingRoutes = true
         routeInfos = emptyMap()
+        // Ask the Directions API for an ETA in each travel mode (off the main thread).
         val modes = listOf("walking", "bicycling", "driving")
         val results = mutableMapOf<String, RouteInfo>()
         withContext(Dispatchers.IO) {
@@ -246,6 +254,7 @@ fun WaterMap(
         isLoadingRoutes = false
     }
 
+    // Redraw all the device pins whenever the device list or map changes.
     LaunchedEffect(devices, googleMapRef) {
         val map = googleMapRef ?: return@LaunchedEffect
         val bitmap = devicePinBitmap ?: return@LaunchedEffect
@@ -281,6 +290,7 @@ fun WaterMap(
         initialDeviceHandled = true
     }
 
+    // A MapView (the classic Android view) embedded in Compose; we forward lifecycle events to it.
     val mapView = remember { MapView(context).apply { onCreate(Bundle()) } }
 
     DisposableEffect(lifecycleOwner) {
@@ -477,6 +487,8 @@ private fun MapOverlayButton(
     }
 }
 
+// Bottom sheet that pops up when a device pin is tapped: pick a travel mode, see the ETA, and
+// hit "Start Navigation" to hand off to Google Maps.
 @Composable
 private fun RouteBottomSheet(
     deviceTitle: String,
@@ -718,6 +730,7 @@ private fun ModeCard(
     }
 }
 
+// Dialog listing all located devices so the user can jump the camera straight to one.
 @Composable
 private fun DevicePickerDialog(
     devices: List<DeviceModel>,

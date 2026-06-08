@@ -56,6 +56,8 @@ import com.example.anum2.ui.general.design.GlassCard
 import com.example.anum2.ui.general.design.ScreenBackground
 import java.util.Calendar
 
+// Past meter readings for the company: an animated monthly-usage chart with a year picker on
+// top, and a table of every saved reading below. Data comes live from MeterHistoryRepo.
 @Composable
 fun HistoryScreen(onBackClick: () -> Unit) {
     var companyCode by remember { mutableStateOf("") }
@@ -88,6 +90,7 @@ fun HistoryScreen(onBackClick: () -> Unit) {
         entries.filter { it.timestamp > 0 && yearFromTs(it.timestamp) == selectedYear }
     }
 
+    // Sum each entry's usage into its month bucket, then scale to 0..1 for the chart height.
     val monthlyUsage = remember(filteredEntries) {
         FloatArray(12).also { arr ->
             filteredEntries.forEach { arr[monthFromTs(it.timestamp)] += it.usage }
@@ -465,6 +468,7 @@ private fun HistoryChartCanvas(progress: Float, ratios: List<Float>) {
     }
 }
 
+// Pull the year/month out of an epoch-millis timestamp for grouping the chart.
 private fun yearFromTs(ts: Long): Int =
     Calendar.getInstance().also { it.timeInMillis = ts }.get(Calendar.YEAR)
 

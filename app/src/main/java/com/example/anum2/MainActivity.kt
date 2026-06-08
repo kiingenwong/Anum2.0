@@ -20,6 +20,8 @@ import com.example.anum2.ui.theme.Anum2Theme
 import com.example.anum2.ui.theme.ThemeMode
 import com.google.firebase.database.FirebaseDatabase
 
+// The app's only Activity. It sets up Unity, permissions and the notification channel,
+// then hands the whole UI over to MainScaffold (which owns navigation).
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,12 +31,14 @@ class MainActivity : ComponentActivity() {
         // camera / Vuforia access happens until the AndroidView is attached.
         UnityPlayerManager.getOrCreate(this)
 
+        // Camera is needed for both the AR meter and the ML scanner.
         ActivityCompat.requestPermissions(
             this,
             arrayOf(android.Manifest.permission.CAMERA),
             0
         )
 
+        // Android 13+ also makes us ask before posting notifications.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ActivityCompat.requestPermissions(
                 this,
@@ -43,6 +47,7 @@ class MainActivity : ComponentActivity() {
             )
         }
 
+        // Notification channel for the water abnormality alerts (required on Android 8+).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 "anum_alerts",
@@ -54,6 +59,7 @@ class MainActivity : ComponentActivity() {
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
 
+        // Theme choice and notification toggle are remembered here between launches.
         val prefs = getSharedPreferences("app_settings", MODE_PRIVATE)
 
         enableEdgeToEdge()
@@ -88,6 +94,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Unity needs to know about focus and rotation changes to keep AR tracking happy,
+    // so we forward both events to the player manager.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         UnityPlayerManager.windowFocusChanged(hasFocus)

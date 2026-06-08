@@ -34,6 +34,8 @@ import kotlinx.coroutines.launch
 private const val USERNAME_MIN = 3
 private const val USERNAME_MAX = 20
 
+// Lets the user change only their username; company fields are shown read-only (those have to
+// be changed by contacting support). Reuses the shared Auth* widgets for a consistent look.
 @Composable
 fun EditProfileScreen(onBackClick: () -> Unit) {
     val currentUser = FirebaseAuth.getInstance().currentUser
@@ -51,6 +53,7 @@ fun EditProfileScreen(onBackClick: () -> Unit) {
     val authRepo    = remember { AuthRepo() }
     val profileRepo = remember { UserProfileRepo() }
 
+    // Load the existing company info so we can display it (read-only) alongside the username.
     LaunchedEffect(Unit) {
         val uid = currentUser?.uid ?: return@LaunchedEffect
         profileRepo.loadProfile(uid).fold(

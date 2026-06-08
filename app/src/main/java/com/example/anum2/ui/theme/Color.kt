@@ -2,6 +2,8 @@ package com.example.anum2.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+// All the app's colours in one place. The "Figma*" ones come straight from the design file;
+// the Light*/Dark* groups feed the light and dark Material colour schemes in Theme.kt.
 val PrimaryBlue = Color(0xFF023E8A)
 val PrimaryBluePressed = Color(0xFF012E68)
 val AccentCyan = Color(0xFF15C6FF)

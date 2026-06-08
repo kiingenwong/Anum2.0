@@ -45,6 +45,8 @@ import com.example.anum2.ui.general.design.FigmaTopBar
 import com.example.anum2.ui.general.design.GlassCard
 import com.example.anum2.ui.general.design.ScreenBackground
 
+// Water footprint leaderboard: lists every device sorted by total water used, with summary
+// stats up top and a per-device online toggle. Data is live from DeviceRepo.
 @Composable
 fun RankingScreen(onBackClick: () -> Unit) {
     var companyCode by remember { mutableStateOf("") }
@@ -62,6 +64,7 @@ fun RankingScreen(onBackClick: () -> Unit) {
         onDispose { cancel?.invoke() }
     }
 
+    // Combined water footprint across all devices, shown in the summary card.
     val totalLitres = devices.sumOf { it.totalLitres.toDouble() }
 
     ScreenBackground {
@@ -132,7 +135,8 @@ fun RankingScreen(onBackClick: () -> Unit) {
                                 )
                             }
                         } else {
-                            devices.forEach { device ->
+                            // Highest water users first.
+                            devices.sortedByDescending { it.totalLitres }.forEach { device ->
                                 repo?.let { DeviceRow(device = device, repo = it) }
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 4.dp),
@@ -192,6 +196,7 @@ private fun RankingHeader() {
     }
 }
 
+// One device's row: name, flow rate, total litres, and a live on/off switch.
 @Composable
 private fun DeviceRow(device: DeviceModel, repo: DeviceRepo) {
     Row(

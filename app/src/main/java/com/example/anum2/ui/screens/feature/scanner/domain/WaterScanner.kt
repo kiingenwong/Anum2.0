@@ -32,8 +32,11 @@ import com.google.firebase.auth.FirebaseAuth
 import com.example.anum2.ui.general.design.FigmaActionIcon
 import com.example.anum2.ui.general.design.FigmaTopBar
 import com.example.anum2.ui.general.design.GuideStep
-import com.example.anum2.ui.screens.feature.meter.UnityPlayerView
 
+// The AR Water Scanner. The Unity camera (hosted by MainScaffold) does the actual recognition;
+// this composable wires it up: when Unity reports a tracked target, we resolve it to a device,
+// listen to that device's live data, and feed flow/usage back into Unity to draw the overlay.
+// It's mostly a thin top bar + help dialog over the transparent Unity layer.
 @Composable
 fun WaterScanner() {
 
@@ -100,8 +103,6 @@ fun WaterScanner() {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-
-        UnityPlayerView(modifier = Modifier.fillMaxSize())
 
         FigmaTopBar(
             title = "Water Scanner",

@@ -6,6 +6,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+// App-wide text styles. Mostly the Material defaults for now - only bodyLarge is customised,
+// the rest are left commented as a starting point if we want to tweak them later.
+
 // Set of Material typography styles to start with
 val Typography = Typography(
     bodyLarge = TextStyle(

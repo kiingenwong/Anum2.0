@@ -35,7 +35,11 @@ import androidx.compose.ui.unit.sp
 import com.example.anum2.R
 import com.example.anum2.core.ar.UnityReadyBridge
 import com.example.anum2.core.ar.UnityScene
+import com.example.anum2.core.repository.MeterHistoryRepo
+import com.example.anum2.core.repository.UserProfileRepo
+import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import com.example.anum2.ui.general.design.FigmaActionIcon
 import com.example.anum2.ui.general.design.FigmaPrimaryButton
@@ -44,11 +48,15 @@ import com.example.anum2.ui.general.design.GlassCard
 import com.example.anum2.ui.general.design.GuideStep
 
 
+// The AR Water Meter screen. The Unity camera feed shows through behind this (which is why the
+// root is a plain Box, not ScreenBackground). On top sits a glass card with either a hint or
+// the cost calculator, plus a help dialog. Readings are 8 digits where the last 4 are decimals.
 @Composable
 fun WaterMeter(
     onNavigateToResult: (prevDigits: String, currDigits: String) -> Unit = { _, _ -> },
     onHistoryClick: () -> Unit = {}
 ) {
+    // Wait until Unity has booted, then ask it to load the model-target (meter) scene.
     val unityReady by UnityReadyBridge.ready.collectAsState()
 
     LaunchedEffect(unityReady) {
@@ -57,14 +65,28 @@ fun WaterMeter(
 
     var showHelpPanel by remember { mutableStateOf(false) }
     var showCalculationPanel by remember { mutableStateOf(false) }
-    // Firebase: previousReading will be loaded from the latest saved reading
     var previousReading by rememberSaveable { mutableStateOf("") }
     var currentReading by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf("") }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    var companyCode by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
+        UserProfileRepo().loadProfile(uid).onSuccess { companyCode = it?.companyCode ?: "" }
+    }
+    // Pre-fill "previous reading" from the latest saved history entry so the user only types
+    // the new number.
+    val historyRepo = remember(companyCode) {
+        if (companyCode.isNotEmpty()) MeterHistoryRepo(companyCode) else null
+    }
+    DisposableEffect(historyRepo) {
+        val cancel = historyRepo?.listenLatest { latest ->
+            previousReading = latest?.current ?: ""
+        }
+        onDispose { cancel?.invoke() }
+    }
 
-        UnityPlayerView(modifier = Modifier.fillMaxSize())
+    Box(modifier = Modifier.fillMaxSize()) {
 
         FigmaTopBar(
             title = "Water Meter",
@@ -207,9 +229,11 @@ fun WaterMeter(
                             fontSize = 12.sp
                         )
                         Text(
-                            "Estimated Bill = Usage × RM 1.24",
+                            "Estimated Bill follows Sarawak's tiered industrial tariff. " +
+                                    "Open Home → Tariff to view your division's rates.",
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                            fontSize = 12.sp
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp
                         )
                     }
                 },
@@ -340,16 +364,20 @@ private fun CalculationPanel(
     }
 }
 
+// Show the 8 digits as a reading in m³: first 4 are whole, last 4 are the decimal part.
 private fun formatMeterReading(digits: String): String {
     val d = digits.filter { it.isDigit() }.takeLast(8).padStart(8, '0')
     return "${d.take(4)}.${d.drop(4)}"
 }
+
+// Tiny result type so validateMeterReadings can return either OK or a specific error message.
 
 private sealed interface ValidationResult {
     data object Ok : ValidationResult
     data class Error(val message: String) : ValidationResult
 }
 
+// Current must be present and not lower than previous (the meter only counts up).
 private fun validateMeterReadings(currentInput: String, previousInput: String): ValidationResult {
     if (currentInput.isBlank())
         return ValidationResult.Error("Please enter the current meter reading.")
@@ -360,6 +388,7 @@ private fun validateMeterReadings(currentInput: String, previousInput: String): 
     return ValidationResult.Ok
 }
 
+// Convert the raw digit string into a real m³ value by weighting each of the 8 dials.
 private fun parseNativeMeterReading(input: String): Float {
     if (input.isBlank()) return 0f
     val d = input

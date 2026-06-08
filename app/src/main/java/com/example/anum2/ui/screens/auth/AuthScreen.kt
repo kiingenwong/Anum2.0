@@ -57,8 +57,13 @@ import com.example.anum2.ui.theme.DarkPrimaryBlue
 import com.example.anum2.ui.theme.LocalDarkTheme
 import kotlinx.coroutines.delay
 
+// Shared building blocks used by all the auth screens (Login / SignUp / CreateProfile /
+// ForgotPassword) so they share one consistent look. Nothing here is a full screen.
+
+// Which icon/colour a toast uses.
 internal enum class ToastType { SUCCESS, MESSAGE, ERROR }
 
+// Pill-shaped toast that slides up from the bottom and auto-dismisses after 2 seconds.
 @Composable
 internal fun StatusToast(
     visible: Boolean,
@@ -116,6 +121,7 @@ internal fun StatusToast(
     }
 }
 
+// The big blue gradient header at the top of every auth screen (title + subtitle, optional back).
 @Composable
 internal fun AuthHeader(
     title: String,
@@ -180,6 +186,7 @@ internal fun AuthHeader(
     }
 }
 
+// Tappable card linking to another auth screen, e.g. "Don't have an account? -> Sign Up".
 @Composable
 internal fun AuthNavCard(
     title: String,
@@ -220,6 +227,7 @@ internal fun AuthNavCard(
     }
 }
 
+// Small info note with an (i) icon - used to explain things like the reset-email flow.
 @Composable
 internal fun AuthInfoCard(text: String) {
     val isDark = LocalDarkTheme.current
@@ -247,6 +255,7 @@ internal fun AuthInfoCard(text: String) {
     }
 }
 
+// Labelled text input used on every auth form. Handles password show/hide and inline errors.
 @Composable
 internal fun AuthField(
     label: String,
@@ -348,6 +357,7 @@ internal fun AuthField(
     }
 }
 
+// The light-blue rounded container that groups the fields on each auth screen.
 @Composable
 fun AuthCard(
     modifier: Modifier = Modifier,
@@ -374,6 +384,7 @@ fun AuthCard(
     }
 }
 
+// The main submit button on auth screens; shows a spinner and blocks taps while isLoading.
 @Composable
 fun AuthOutlineButton(
     text: String,
@@ -407,6 +418,7 @@ fun AuthOutlineButton(
     }
 }
 
+// Dropdown version of AuthField - used to pick the company location from sarawakTowns.
 @Composable
 internal fun AuthDropdownField(
     label: String,
@@ -485,6 +497,7 @@ internal fun AuthDropdownField(
     }
 }
 
+// Live checklist under the password field - each rule turns green as the password meets it.
 @Composable
 internal fun PasswordRequirements(password: String) {
     val metColor = Color(0xFF4CAF50)

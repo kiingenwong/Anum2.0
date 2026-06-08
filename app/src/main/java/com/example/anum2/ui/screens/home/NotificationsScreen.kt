@@ -56,6 +56,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+// The Messages tab. Lists water alerts from Firebase grouped by day (Today / Yesterday /
+// date), with an optional date filter and a "clear all" action. Tapping a notification jumps
+// to that device on the map; swiping a card left deletes it.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(onNotifClick: (deviceId: String) -> Unit = {}) {
@@ -76,6 +79,7 @@ fun NotificationsScreen(onNotifClick: (deviceId: String) -> Unit = {}) {
         onDispose { cancel?.invoke() }
     }
 
+    // If a date filter is set, keep only notifications from that calendar day.
     val filtered = remember(notifications, filterDateMillis) {
         val fd = filterDateMillis
         if (fd == null) notifications
@@ -93,7 +97,7 @@ fun NotificationsScreen(onNotifClick: (deviceId: String) -> Unit = {}) {
     }
 
     ScreenBackground {
-        FigmaTopBar(title = "Notifications")
+        FigmaTopBar(title = "Messages")
 
         Column(
             modifier = Modifier
@@ -171,7 +175,7 @@ fun NotificationsScreen(onNotifClick: (deviceId: String) -> Unit = {}) {
                         SwipeableNotificationCard(
                             notif = notif,
                             onClick = {
-                                if (!notif.read) repo?.markAsRead(notif.id)
+                                repo?.deleteNotification(notif.id)
                                 onNotifClick(notif.deviceId)
                             },
                             onDelete = { repo?.deleteNotification(notif.id) }
@@ -189,6 +193,8 @@ fun NotificationsScreen(onNotifClick: (deviceId: String) -> Unit = {}) {
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(onClick = {
+                    // The picker reports the day in UTC; convert it to local midnight so the
+                    // filter matches notifications by the user's own calendar day.
                     datePickerState.selectedDateMillis?.let { utcMs ->
                         val utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
                             .also { it.timeInMillis = utcMs }
@@ -252,6 +258,7 @@ fun NotificationsScreen(onNotifClick: (deviceId: String) -> Unit = {}) {
     }
 }
 
+// A notification card you can swipe left (end-to-start) to delete; tapping opens its device.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeableNotificationCard(
@@ -345,13 +352,13 @@ private fun SectionHeader(
 
 @Composable
 private fun NotificationCard(notif: NotificationModel, onClick: () -> Unit) {
-    val accentColor = if (notif.type == "high_flow") Color(0xFFF59E0B) else Color(0xFF5DA9F7)
+    val accentColor = if (notif.type == "high_flow") Color.Yellow else Color.Red
     val titleText = when (notif.type) {
         "high_flow" -> "High Flow Alert"
         "no_flow"   -> "No Flow Detected"
         else        -> "Water Alert"
     }
-    val iconRes = if (notif.type == "high_flow") R.drawable.statistics else R.drawable.sea
+    val iconRes = if (notif.type == "high_flow") R.drawable.warning else R.drawable.warning
     val alpha = if (notif.read) 0.55f else 1f
 
     GlassCard(
@@ -397,6 +404,7 @@ private fun NotificationCard(notif: NotificationModel, onClick: () -> Unit) {
     }
 }
 
+// Turns a timestamp into the section header it belongs under: Today / Yesterday / a date.
 private fun dateGroupLabel(ts: Long): String {
     if (ts <= 0) return "Recent"
     val now = Calendar.getInstance()
@@ -420,5 +428,6 @@ private fun isYesterday(cal: Calendar, now: Calendar): Boolean {
     return isSameDay(cal, yesterday)
 }
 
+// The little "03:45 PM" time shown on the right of each notification card.
 private fun timeLabel(ts: Long): String =
     SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(ts))

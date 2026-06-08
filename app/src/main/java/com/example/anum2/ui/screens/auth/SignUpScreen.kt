@@ -18,6 +18,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.anum2.ui.general.design.ScreenBackground
 
+// First step of registration: collect email + password (with a live strength checklist).
+// It doesn't create the account yet - it passes them on to CreateProfileScreen via onSignupSuccess.
 @Composable
 fun SignUpScreen(
     onLoginClick: () -> Unit,
@@ -105,6 +107,7 @@ fun SignUpScreen(
 
 private fun String.isValidEmail() = contains("@") && contains(".")
 
+// Strong = 8+ chars with at least one upper, lower, digit and symbol.
 private fun String.isStrongPassword() =
     length >= 8 &&
     any { it.isUpperCase() } &&

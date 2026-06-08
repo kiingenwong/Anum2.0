@@ -23,6 +23,7 @@ import com.example.anum2.ui.general.design.ScreenBackground
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
+// The towns offered in the Location dropdown - drives which water tariff a company gets.
 internal val sarawakTowns = listOf(
     "Asajaya", "Balingian", "Baram", "Bau", "Bekenu", "Belaga", "Belawai",
     "Betong", "Bintangor", "Bintulu", "Dalat", "Daro", "Debak", "Engkilili",
@@ -36,6 +37,8 @@ internal val sarawakTowns = listOf(
 private const val USERNAME_MIN = 3
 private const val USERNAME_MAX = 20
 
+// Second step of registration. Takes the email/password from SignUpScreen, actually
+// creates the Firebase account, then saves the company profile under users/{uid}.
 @Composable
 fun CreateProfileScreen(
     pendingEmail: String = "",
@@ -126,6 +129,8 @@ fun CreateProfileScreen(
                 .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
             onClick = {
                 if (validate()) {
+                    // Create account -> set display name -> save profile. Each step only
+                    // runs if the previous one succeeded; any failure shows an error toast.
                     scope.launch {
                         isLoading = true
                         authRepo.signUp(pendingEmail, pendingPassword).fold(

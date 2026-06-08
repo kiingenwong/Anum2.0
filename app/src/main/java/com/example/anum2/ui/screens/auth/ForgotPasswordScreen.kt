@@ -21,6 +21,8 @@ import com.example.anum2.core.repository.AuthRepo
 import com.example.anum2.ui.general.design.ScreenBackground
 import kotlinx.coroutines.launch
 
+// Lets a user request a password-reset email via Firebase. We always show success once the
+// send call returns - Firebase doesn't reveal whether the email actually exists.
 @Composable
 fun ForgotPasswordScreen(onBackClick: () -> Unit = {}) {
     var email by rememberSaveable { mutableStateOf("") }
@@ -113,4 +115,5 @@ fun ForgotPasswordScreen(onBackClick: () -> Unit = {}) {
     }
 }
 
+// Same lightweight email check used across the auth screens.
 private fun String.isValidEmail() = contains("@") && contains(".")

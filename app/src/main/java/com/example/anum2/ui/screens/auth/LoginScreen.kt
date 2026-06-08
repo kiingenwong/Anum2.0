@@ -21,6 +21,8 @@ import com.example.anum2.core.repository.AuthRepo
 import com.example.anum2.ui.general.design.ScreenBackground
 import kotlinx.coroutines.launch
 
+// Email/password login. Validates the fields, calls AuthRepo.signIn, and on success
+// hands control back to the navigator via onLoginClick. Shared auth UI lives in AuthScreen.kt.
 @Composable
 fun LoginScreen(
     onSignupClick: () -> Unit,
@@ -37,6 +39,7 @@ fun LoginScreen(
     val scope = rememberCoroutineScope()
     val authRepo = remember { AuthRepo() }
 
+    // Checks the inputs and stashes any error messages; returns true only if both are OK.
     fun validate(): Boolean {
         emailError = when {
             email.isBlank() -> "*Required"
@@ -120,4 +123,5 @@ fun LoginScreen(
     }
 }
 
+// Good-enough email check: just needs an "@" and a "." somewhere.
 private fun String.isValidEmail() = contains("@") && contains(".")

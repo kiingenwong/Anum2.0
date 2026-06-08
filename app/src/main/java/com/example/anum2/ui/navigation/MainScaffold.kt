@@ -9,6 +9,7 @@ import android.net.NetworkRequest
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -40,9 +41,12 @@ import com.example.anum2.ui.screens.auth.CreateProfileScreen
 import com.example.anum2.ui.screens.auth.ForgotPasswordScreen
 import com.example.anum2.ui.screens.auth.LoginScreen
 import com.example.anum2.ui.screens.auth.SignUpScreen
+import com.example.anum2.ui.screens.feature.chat.AIChatScreen
 import com.example.anum2.ui.screens.feature.map.WaterMap
 import com.example.anum2.ui.screens.feature.meter.CostResultScreen
 import com.example.anum2.ui.screens.feature.meter.HistoryScreen
+import com.example.anum2.ui.screens.feature.meter.TariffInfoScreen
+import com.example.anum2.ui.screens.feature.meter.UnityPlayerView
 import com.example.anum2.ui.screens.feature.meter.WaterMeter
 import com.example.anum2.ui.screens.feature.scanner.domain.WaterScanner
 import com.example.anum2.ui.screens.home.HomeScreen
@@ -54,24 +58,31 @@ import com.example.anum2.ui.screens.settings.SettingsScreen
 import com.example.anum2.ui.screens.splash.SplashScreen
 import com.example.anum2.ui.theme.ThemeMode
 
+// The heart of the app's UI. Owns the single NavController, every route, the bottom bar,
+// the wifi banner, and the "new alert -> system notification" plumbing. MainActivity just
+// drops this in and passes the theme/notification settings through.
+
+// Watches the network and emits true while wifi or mobile data is connected.
+// Used to show the "no connection" banner at the top of the screen.
 @Composable
 private fun rememberIsWifiConnected(): State<Boolean> {
     val context = LocalContext.current
     return produceState(initialValue = true) {
         val cm = context.getSystemService(ConnectivityManager::class.java)
 
-        fun checkWifi(): Boolean {
-            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
-            return caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        fun checkConnection(): Boolean {
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+            return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
         }
 
-        value = checkWifi()
+        value = checkConnection()
 
         val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { value = checkWifi() }
-            override fun onLost(network: Network) { value = checkWifi() }
+            override fun onAvailable(network: Network) { value = checkConnection() }
+            override fun onLost(network: Network) { value = checkConnection() }
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                value = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                value = checkConnection()
             }
         }
 
@@ -102,6 +113,8 @@ fun MainScaffold(
     val notifRepo = remember(companyCode) {
         if (companyCode.isNotEmpty()) NotificationRepo(companyCode) else null
     }
+    // Track which notification ids we've already seen so only genuinely new, unread alerts
+    // pop a system notification. The first snapshot just seeds the set (no notifications).
     var knownIds by remember { mutableStateOf<Set<String>?>(null) }
     DisposableEffect(notifRepo) {
         val cancel = notifRepo?.listenAll { list ->
@@ -124,6 +137,8 @@ fun MainScaffold(
     var bannerConnected  by remember { mutableStateOf(false) }
     var wasDisconnected  by remember { mutableStateOf(false) }
 
+    // Show the banner the moment we drop offline, and once we reconnect flash a brief
+    // "connected" state for 1.5s before hiding it again.
     LaunchedEffect(isWifiConnected) {
         if (!isWifiConnected) {
             wasDisconnected = true
@@ -147,9 +162,13 @@ fun MainScaffold(
         "message"
     )
 
+    val arRoutes = setOf("scanner", "water_meter")
+
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
+    // Figure out which bottom-bar item to highlight from the current route.
+    val isArRoute = currentRoute in arRoutes
     val isMapWithDevice = currentRoute == "map/{deviceId}"
     val selectedIndex = when {
         currentRoute == "home" -> 0
@@ -193,15 +212,26 @@ fun MainScaffold(
             containerColor = MaterialTheme.colorScheme.background
         ) { innerPadding ->
 
-            NavHost(
-                navController = navController,
-                startDestination = "splash",
-                modifier = Modifier
-                    .padding(
-                        top = innerPadding.calculateTopPadding() * 0,
-                        bottom = innerPadding.calculateBottomPadding() * 0
-                    )
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+
+                // Persistent Unity/Vuforia host. Attached only while the user is on an AR
+                // route (scanner / water_meter); the same composition slot is reused when
+                // switching between AR routes, so the SurfaceView is not destroyed and
+                // Vuforia keeps rendering — eliminating the ~1.5–2s camera/VIO cold restart
+                // observed when each AR screen used to own its own UnityPlayerView.
+                if (isArRoute) {
+                    UnityPlayerView(modifier = Modifier.fillMaxSize())
+                }
+
+                NavHost(
+                    navController = navController,
+                    startDestination = "splash",
+                    modifier = Modifier
+                        .padding(
+                            top = innerPadding.calculateTopPadding() * 0,
+                            bottom = innerPadding.calculateBottomPadding() * 0
+                        )
+                ) {
 
                 composable("splash") {
                     SplashScreen { isLoggedIn ->
@@ -216,6 +246,9 @@ fun MainScaffold(
                         onSettingsClick = {
                             navController.navigate("settings")
                         },
+                        onTariffClick = {
+                            navController.navigate("tariff_info")
+                        },
                         onHistoryClick = {
                             navController.navigate("history")
                         },
@@ -223,6 +256,10 @@ fun MainScaffold(
                             navController.navigate("water_fp_ranking")
                         }
                     )
+                }
+
+                composable("tariff_info") {
+                    TariffInfoScreen(onBackClick = { navController.popBackStack() })
                 }
 
                 composable("scanner") {
@@ -263,10 +300,11 @@ fun MainScaffold(
                 composable("message") {
                     NotificationsScreen(
                         onNotifClick = { deviceId ->
-                            if (deviceId.isNotEmpty()) {
-                                navController.navigate("map/$deviceId")
-                            } else {
-                                navController.navigate("map")
+                            val target = if (deviceId.isNotEmpty()) "map/$deviceId" else "map"
+                            navController.navigate(target) {
+                                popUpTo(bottomRoutes[0]) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
                             }
                         }
                     )
@@ -282,11 +320,16 @@ fun MainScaffold(
                         onBackClick = { navController.popBackStack() },
                         onResetClick = { navController.navigate("reset_password") },
                         onEditProfileClick = { navController.navigate("edit_profile") },
+                        onChatClick = { navController.navigate("chat") },
                         themeMode = themeMode,
                         onThemeModeChange = onThemeModeChange,
                         notificationsEnabled = notificationsEnabled,
                         onNotificationsEnabledChange = onNotificationsEnabledChange
                     )
+                }
+
+                composable("chat") {
+                    AIChatScreen(onBackClick = { navController.popBackStack() })
                 }
 
                 composable("reset_password") {
@@ -351,11 +394,13 @@ fun MainScaffold(
                 composable("forgot_password") {
                     ForgotPasswordScreen(onBackClick = { navController.popBackStack() })
                 }
+                }
             }
         }
     }
 }
 
+// Builds and posts an Android system notification for a single water alert.
 private fun showSystemNotif(context: Context, alert: NotificationModel) {
     val title = when (alert.type) {
         "high_flow" -> "High Flow Alert"

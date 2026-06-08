@@ -37,6 +37,8 @@ import com.example.anum2.ui.theme.FigmaCardStart
 import com.example.anum2.ui.theme.LocalDarkTheme
 
 
+// The app's bottom nav bar: home / map on the left, meter / message on the right, and a
+// raised circular Scan button in the middle. selectedIndex 0..4 highlights the active item.
 @Composable
 fun BottomNavigationBar(
     selectedIndex: Int,
@@ -97,6 +99,7 @@ fun BottomNavigationBar(
             }
         }
 
+        // The centre Scan button - offset up so it pops above the bar.
         Box(
             modifier = Modifier
                 .offset(y = (-31).dp)
@@ -151,6 +154,7 @@ fun BottomItem(
     }
 }
 
+// One nav entry: its label and the drawable resource id for its icon.
 data class BottomNavItem(
     val label: String,
     val icon: Int

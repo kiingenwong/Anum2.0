@@ -3,6 +3,8 @@ package com.example.anum2.core.repository
 import com.example.anum2.core.model.DeviceModel
 import com.google.firebase.database.*
 
+// Reads water devices from Firebase for one company. All the listen* methods return a
+// lambda you call to stop listening - remember to invoke it (e.g. in a DisposableEffect).
 class DeviceRepo(companyCode: String) {
 
     private val database = FirebaseDatabase.getInstance(
@@ -11,6 +13,7 @@ class DeviceRepo(companyCode: String) {
 
     private val ref = database.getReference("devices/$companyCode")
 
+    // Live updates for a single device (flowRate/totalLitres etc). Used by the scanner.
     fun listenDevice(
         deviceId: String,
         onResult: (DeviceModel?) -> Unit
@@ -28,6 +31,7 @@ class DeviceRepo(companyCode: String) {
         return { ref.child(deviceId).removeEventListener(listener) }
     }
 
+    // Live updates for every device under this company - used by the map screen.
     fun listenAllDevices(
         onResult: (List<DeviceModel>) -> Unit
     ): () -> Unit {
@@ -48,6 +52,7 @@ class DeviceRepo(companyCode: String) {
         return { ref.removeEventListener(listener) }
     }
 
+    // Flips the device's online flag (for the planned leak-detection feature).
     fun setOnline(deviceId: String, online: Boolean) {
         ref.child(deviceId).child("online").setValue(online)
     }

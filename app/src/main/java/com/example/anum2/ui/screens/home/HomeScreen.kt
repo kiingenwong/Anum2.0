@@ -56,21 +56,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.example.anum2.R
+import com.example.anum2.core.footprint.WaterFootprintTracker
 import com.example.anum2.core.model.DeviceModel
 import com.example.anum2.core.model.MeterHistoryModel
 import com.example.anum2.core.repository.DeviceRepo
 import com.example.anum2.core.repository.MeterHistoryRepo
 import com.example.anum2.core.repository.UserProfileRepo
+import com.example.anum2.core.tariff.TariffTable
 import com.example.anum2.ui.general.design.GlassCard
 import com.example.anum2.ui.general.design.ScreenBackground
 import com.example.anum2.ui.screens.feature.chat.AIChatSheet
-import com.example.anum2.ui.theme.DarkNavy
 import com.example.anum2.ui.theme.LocalDarkTheme
 import com.google.firebase.auth.FirebaseAuth
 import java.util.Calendar
 import androidx.compose.material3.MaterialTheme
 
+// The main dashboard. Pulls the user's profile, then live devices + meter history from
+// Firebase, and shows: a swipeable device status card, a usage trend chart, today's summary,
+// an overview row (tariff / last reading / last cost), a rotating water-saving tip, and the
+// floating AI chat button. All the private composables below are pieces of this one screen.
+
+// Rotating "did you know?" tips shown at the bottom.
 private val waterTips = listOf(
     "Fix leaky faucets — a dripping tap wastes up to 20 L per day.",
     "Take shorter showers to save up to 50 L per minute.",
@@ -91,11 +99,17 @@ fun HomeScreen(
     var tipIndex by remember { mutableStateOf(0) }
     var showChat by remember { mutableStateOf(false) }
 
+    // Load the profile first - companyCode scopes the device/history queries, location picks the tariff.
     var companyCode by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
-        UserProfileRepo().loadProfile(uid).onSuccess { companyCode = it?.companyCode ?: "" }
+        UserProfileRepo().loadProfile(uid).onSuccess {
+            companyCode = it?.companyCode ?: ""
+            location = it?.location ?: ""
+        }
     }
+    val tariff = remember(location) { TariffTable.forLocation(location) }
     val deviceRepo = remember(companyCode) { if (companyCode.isNotEmpty()) DeviceRepo(companyCode) else null }
     val historyRepo = remember(companyCode) { if (companyCode.isNotEmpty()) MeterHistoryRepo(companyCode) else null }
     var devices by remember { mutableStateOf<List<DeviceModel>>(emptyList()) }
@@ -111,24 +125,12 @@ fun HomeScreen(
     val pagerState = rememberPagerState(pageCount = { devices.size.coerceAtLeast(1) })
     val currentDevice = devices.getOrNull(pagerState.currentPage)
 
-    val todayStartMs = remember {
-        Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-    }
-    val todayUsageM3 = remember(allHistory) {
-        allHistory.filter { it.timestamp >= todayStartMs }
-                  .sumOf { it.usage.toDouble() }
-                  .toFloat()
-    }
-    var sessionPeakFlow by remember { mutableStateOf(0f) }
-    LaunchedEffect(currentDevice?.flowRate) {
-        val fr = currentDevice?.flowRate ?: 0f
-        if (fr > sessionPeakFlow) sessionPeakFlow = fr
-    }
+    // Recompute today's usage / peak flow whenever the device readings change.
+    val context = LocalContext.current
+    val footprintTracker = remember { WaterFootprintTracker(context) }
+    val footprint = remember(devices) { footprintTracker.observe(devices) }
+    val todayUsageM3 = footprint.todayUsageM3
+    val peakFlow = footprint.peakFlowLpm
 
     val username = remember {
         FirebaseAuth.getInstance().currentUser?.displayName?.takeIf { it.isNotBlank() } ?: "User"
@@ -172,13 +174,19 @@ fun HomeScreen(
             Spacer(Modifier.height(24.dp))
             SectionLabel("Today's Summary")
             Spacer(Modifier.height(10.dp))
-            TodaySummaryRow(dailyUsage = todayUsageM3, peakFlow = sessionPeakFlow)
+            TodaySummaryRow(
+                dailyUsage = todayUsageM3.takeIf { devices.isNotEmpty() },
+                peakFlow = peakFlow.takeIf { devices.isNotEmpty() }
+            )
 
             Spacer(Modifier.height(24.dp))
             SectionLabel("Overview")
             Spacer(Modifier.height(10.dp))
             OverviewRow(
                 latestHistory = latestHistory,
+                tariffValue = tariff.firstBlockRate
+                    ?.let { "RM %.2f".format(it) }
+                    ?: "RM %.2f".format(tariff.minimumCharge),
                 onTariffClick = onTariffClick,
                 onHistoryClick = onHistoryClick
             )
@@ -229,7 +237,8 @@ fun HomeScreen(
                 onDismiss = { showChat = false },
                 flowRate = currentDevice?.flowRate ?: 0f,
                 totalLitres = currentDevice?.totalLitres ?: 0f,
-                latestCost = latestHistory?.cost ?: 0f
+                latestCost = latestHistory?.cost ?: 0f,
+                location = location
             )
         }
     }
@@ -270,12 +279,14 @@ private fun HeaderSection(username: String, onSettingsClick: () -> Unit) {
     }
 }
 
+// Time-of-day greeting shown above the username.
 private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
     in 5..11 -> "Good morning,"
     in 12..17 -> "Good afternoon,"
     else -> "Good evening,"
 }
 
+// The big blue card showing one device: online toggle, name, flow rate and total usage.
 @Composable
 private fun HeroStatusCard(
     device: DeviceModel,
@@ -424,6 +435,8 @@ private fun StatPill(label: String, value: String, modifier: Modifier = Modifier
     }
 }
 
+// Monthly usage line chart with a year dropdown. Buckets history entries into 12 months
+// for the selected year and animates the line drawing in.
 @Composable
 private fun UsageTrendCard(entries: List<MeterHistoryModel>) {
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
@@ -640,7 +653,7 @@ private fun UsageChartCanvas(progress: Float, ratios: List<Float>) {
 }
 
 @Composable
-private fun TodaySummaryRow(dailyUsage: Float, peakFlow: Float) {
+private fun TodaySummaryRow(dailyUsage: Float?, peakFlow: Float?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -650,7 +663,7 @@ private fun TodaySummaryRow(dailyUsage: Float, peakFlow: Float) {
             iconBg = MaterialTheme.colorScheme.surfaceVariant,
             iconTint = Color.Unspecified,
             label = "Usage Today",
-            value = "%.4f m³".format(dailyUsage),
+            value = if (dailyUsage != null) "%.4f m³".format(dailyUsage) else "—",
             modifier = Modifier.weight(1f)
         )
         TodayMetricCard(
@@ -658,7 +671,7 @@ private fun TodaySummaryRow(dailyUsage: Float, peakFlow: Float) {
             iconBg = if (LocalDarkTheme.current) Color(0xFF0D3D1A) else Color(0xFFD9F7E2),
             iconTint = LiveGreen,
             label = "Peak Flow",
-            value = "%.2f L/min".format(peakFlow),
+            value = if (peakFlow != null) "%.2f L/min".format(peakFlow) else "—",
             modifier = Modifier.weight(1f)
         )
     }
@@ -711,6 +724,7 @@ private fun TodayMetricCard(
 @Composable
 private fun OverviewRow(
     latestHistory: MeterHistoryModel?,
+    tariffValue: String,
     onTariffClick: () -> Unit,
     onHistoryClick: () -> Unit
 ) {
@@ -723,8 +737,8 @@ private fun OverviewRow(
             iconTint = Color.Unspecified,
             iconBg = MaterialTheme.colorScheme.surfaceVariant, // soft blue
             label = "Tariff",
-            value = "RM 1.24",
-            sub = "per m³",
+            value = tariffValue,
+            sub = "View tariff ›",
             modifier = Modifier.weight(1f),
             onClick = onTariffClick
         )
@@ -744,13 +758,14 @@ private fun OverviewRow(
             iconBg = if (LocalDarkTheme.current) Color(0xFF0D3D1A) else Color(0xFFD9F7E2), // soft green
             label = "Last Cost",
             value = if (latestHistory != null) "RM %.2f".format(latestHistory.cost) else "—",
-            sub = if (latestHistory != null) latestHistory.lastUpdated else "",
+            sub = "View history ›",
             modifier = Modifier.weight(1f),
             onClick = onHistoryClick
         )
     }
 }
 
+// Show an 8-digit meter reading as two groups of four, e.g. "0042 8700".
 private fun formatReadingDisplay(digits: String): String {
     val d = digits.filter { it.isDigit() }.takeLast(8).padStart(8, '0')
     return "${d.take(4)} ${d.drop(4)}"
@@ -865,6 +880,7 @@ private fun SectionLabel(text: String) {
     )
 }
 
+// Small helpers to pull the year/month out of an epoch-millis timestamp for the chart.
 private fun homeYearFromTs(ts: Long): Int =
     Calendar.getInstance().also { it.timeInMillis = ts }.get(Calendar.YEAR)
 
