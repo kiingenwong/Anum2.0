@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "devices": {
+      "$companyCode": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('companyCode').val() === $companyCode",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('companyCode').val() === $companyCode"
+      }
+    },
+    "meterHistory": {
+      "$companyCode": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('companyCode').val() === $companyCode",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('companyCode').val() === $companyCode"
+      }
+    },
+    "notifications": {
+      "$companyCode": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('companyCode').val() === $companyCode",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('companyCode').val() === $companyCode"
+      }
+    },
+    "recognitionModels": {
+      "$companyCode": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('companyCode').val() === $companyCode",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('companyCode').val() === $companyCode"
+      }
+    }
+  }
+}

@@ -87,8 +87,9 @@ import com.example.anum2.core.model.DeviceModel
 import com.example.anum2.core.repository.DeviceRepo
 import com.example.anum2.core.repository.UserProfileRepo
 import com.google.firebase.auth.FirebaseAuth
+import com.example.anum2.BuildConfig
 
-private const val MAPS_API_KEY = "AIzaSyC3lNJzk1zL7k2xohzN6xsqirvMN1yg5aE"
+private val MAPS_API_KEY = BuildConfig.MAPS_API_KEY
 
 // One travel mode's route result from the Google Directions API (status, ETA text, arrival time).
 private data class RouteInfo(
